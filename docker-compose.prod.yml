@@ -1,0 +1,49 @@
+# Backend stack: PostgreSQL + API. The frontend is deployed separately from its own
+# repository and is intentionally NOT part of this compose file.
+#
+# Secrets come from .env (gitignored). Required for prod:
+#   POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, Jwt__Key
+#   (Seed__AdminEmail / Seed__AdminPassword optional)
+#
+#   docker compose -f docker-compose.prod.yml up -d --build
+#
+# Postgres data and uploaded files are bind-mounted to ./data/ on the host so they
+# survive container/image rebuilds (override paths via POSTGRES_DATA_PATH / UPLOADS_PATH).
+# The API is exposed on API_PORT (default 8080). Point the frontend at it via the
+# frontend's BACKEND_URL, and allow its origin through PUBLIC_WEB_ORIGIN below.
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?set in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?set in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+    volumes:
+      - ${POSTGRES_DATA_PATH:-./data/postgres}:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Default: "Host=db;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+      Jwt__Key: ${Jwt__Key:?set a strong Jwt__Key in .env for production}
+      Seed__AdminEmail: ${Seed__AdminEmail:-}
+      Seed__AdminPassword: ${Seed__AdminPassword:-}
+      Cors__Origins__0: ${PUBLIC_WEB_ORIGIN:-http://localhost:8080}
+      Cors__AllowCloudflarePages: ${CORS_ALLOW_PAGES:-false}
+      Storage__PublicBaseUrl: ${STORAGE_PUBLIC_BASE_URL:-/uploads}
+    ports:
+      - "${API_PORT:-8080}:8080"
+    volumes:
+      - ${UPLOADS_PATH:-./data/uploads}:/app/wwwroot/uploads

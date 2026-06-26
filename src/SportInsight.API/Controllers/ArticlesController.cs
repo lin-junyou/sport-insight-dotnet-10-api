@@ -1,0 +1,95 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using SportInsight.Core.DTOs.Articles;
+using SportInsight.Core.DTOs.Comments;
+using SportInsight.Core.Enums;
+using SportInsight.Core.Interfaces.Services;
+
+namespace SportInsight.API.Controllers;
+
+[Route("api/[controller]")]
+public class ArticlesController : ApiControllerBase
+{
+    private readonly IArticleService _articles;
+    private readonly ICommentService _comments;
+    private readonly ILikeService _likes;
+
+    public ArticlesController(
+        IArticleService articles,
+        ICommentService comments,
+        ILikeService likes
+    )
+    {
+        _articles = articles;
+        _comments = comments;
+        _likes = likes;
+    }
+
+    // GET api/articles?categorySlug=&tagSlug=&search=&sort=&page=&pageSize=
+    [HttpGet]
+    public async Task<IActionResult> GetPaged([FromQuery] ArticleQuery query, CancellationToken ct)
+    {
+        query.Status = ArticleStatus.Published; // public listing only shows published
+        return Ok(await _articles.GetPagedAsync(query, ct));
+    }
+
+    [HttpGet("search")]
+    public async Task<IActionResult> Search(
+        [FromQuery] string q,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 10,
+        CancellationToken ct = default
+    )
+    {
+        var query = new ArticleQuery
+        {
+            Search = q,
+            Page = page,
+            PageSize = pageSize,
+            Status = ArticleStatus.Published,
+        };
+        return Ok(await _articles.GetPagedAsync(query, ct));
+    }
+
+    [HttpGet("{slug}")]
+    public async Task<IActionResult> GetBySlug(string slug, CancellationToken ct)
+    {
+        var result = await _articles.GetBySlugAsync(slug, trackView: true, ct);
+        if (!result.Succeeded)
+            return HandleError(result);
+
+        // Hide unpublished articles from the public unless the caller is staff.
+        if (result.Value!.Status != ArticleStatus.Published && !IsAdminOrEditor)
+            return NotFound();
+
+        return Ok(result.Value);
+    }
+
+    [HttpGet("{articleId:guid}/comments")]
+    public async Task<IActionResult> GetComments(Guid articleId, CancellationToken ct) =>
+        Ok(await _comments.GetForArticleAsync(articleId, ct));
+
+    [Authorize]
+    [HttpPost("{articleId:guid}/comments")]
+    public async Task<IActionResult> AddComment(
+        Guid articleId,
+        CreateCommentRequest request,
+        CancellationToken ct
+    )
+    {
+        if (UserId is not { } id)
+            return Unauthorized();
+        var result = await _comments.CreateAsync(articleId, request, id, ct);
+        return result.Succeeded ? Ok(result.Value) : HandleError(result);
+    }
+
+    [Authorize]
+    [HttpPost("{articleId:guid}/like")]
+    public async Task<IActionResult> ToggleLike(Guid articleId, CancellationToken ct)
+    {
+        if (UserId is not { } id)
+            return Unauthorized();
+        var result = await _likes.ToggleAsync(articleId, id, ct);
+        return result.Succeeded ? Ok(result.Value) : HandleError(result);
+    }
+}

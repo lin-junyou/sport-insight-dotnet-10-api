@@ -1,0 +1,201 @@
+using SportInsight.Core.Common;
+using SportInsight.Core.DTOs.Articles;
+using SportInsight.Core.DTOs.Common;
+using SportInsight.Core.Entities;
+using SportInsight.Core.Enums;
+using SportInsight.Core.Interfaces;
+using SportInsight.Core.Interfaces.Repositories;
+using SportInsight.Core.Interfaces.Services;
+
+namespace SportInsight.Service.Services;
+
+public class ArticleService : IArticleService
+{
+    private readonly IArticleRepository _articles;
+    private readonly ICategoryRepository _categories;
+    private readonly ITagRepository _tags;
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly IMediaUrlResolver _urls;
+
+    public ArticleService(
+        IArticleRepository articles,
+        ICategoryRepository categories,
+        ITagRepository tags,
+        IUnitOfWork unitOfWork,
+        IMediaUrlResolver urls
+    )
+    {
+        _articles = articles;
+        _categories = categories;
+        _tags = tags;
+        _unitOfWork = unitOfWork;
+        _urls = urls;
+    }
+
+    public async Task<PagedResult<ArticleListItemDto>> GetPagedAsync(
+        ArticleQuery query,
+        CancellationToken cancellationToken = default
+    )
+    {
+        query.Page = Math.Max(1, query.Page);
+        query.PageSize = Math.Clamp(query.PageSize, 1, 50);
+        var paged = await _articles.GetPagedAsync(query, null, cancellationToken);
+        return ResolvePaged(paged);
+    }
+
+    public async Task<Result<ArticleDetailDto>> GetBySlugAsync(
+        string slug,
+        bool trackView,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var dto = await _articles.GetDetailBySlugAsync(slug, null, cancellationToken);
+        if (dto is null)
+            return Result<ArticleDetailDto>.NotFound("Article not found.");
+
+        if (trackView)
+            await _articles.IncrementViewCountAsync(dto.Id, cancellationToken);
+
+        return Result<ArticleDetailDto>.Success(ResolveDetail(dto));
+    }
+
+    public async Task<Result<ArticleDetailDto>> GetForEditAsync(
+        Guid id,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var article = await _articles.GetWithTagsAsync(id, cancellationToken);
+        if (article is null)
+            return Result<ArticleDetailDto>.NotFound("Article not found.");
+
+        var dto = await _articles.GetDetailBySlugAsync(article.Slug, null, cancellationToken);
+        return dto is null
+            ? Result<ArticleDetailDto>.NotFound("Article not found.")
+            : Result<ArticleDetailDto>.Success(ResolveDetail(dto));
+    }
+
+    public async Task<Result<ArticleDetailDto>> CreateAsync(
+        CreateArticleRequest request,
+        Guid authorId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (!await _categories.ExistsAsync(request.CategoryId, cancellationToken))
+            return Result<ArticleDetailDto>.Validation("The selected category does not exist.");
+
+        var slug = await GenerateUniqueSlugAsync(request.Title, null, cancellationToken);
+        var tags = await _tags.GetOrCreateByNamesAsync(request.Tags, cancellationToken);
+
+        var article = new Article
+        {
+            Id = Guid.NewGuid(),
+            Title = request.Title.Trim(),
+            Slug = slug,
+            Summary = request.Summary,
+            ContentMarkdown = request.ContentMarkdown,
+            CoverImageUrl = _urls.Normalize(request.CoverImageUrl),
+            Status = request.Status,
+            CategoryId = request.CategoryId,
+            AuthorId = authorId,
+            PublishedAt = request.Status == ArticleStatus.Published ? DateTime.UtcNow : null,
+        };
+
+        foreach (var tag in tags)
+            article.ArticleTags.Add(new ArticleTag { ArticleId = article.Id, TagId = tag.Id });
+
+        await _articles.AddAsync(article, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var dto = await _articles.GetDetailBySlugAsync(slug, null, cancellationToken);
+        return Result<ArticleDetailDto>.Success(ResolveDetail(dto!));
+    }
+
+    public async Task<Result<ArticleDetailDto>> UpdateAsync(
+        Guid id,
+        UpdateArticleRequest request,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var article = await _articles.GetWithTagsAsync(id, cancellationToken);
+        if (article is null)
+            return Result<ArticleDetailDto>.NotFound("Article not found.");
+
+        if (!await _categories.ExistsAsync(request.CategoryId, cancellationToken))
+            return Result<ArticleDetailDto>.Validation("The selected category does not exist.");
+
+        if (!string.Equals(article.Title, request.Title.Trim(), StringComparison.Ordinal))
+            article.Slug = await GenerateUniqueSlugAsync(
+                request.Title,
+                article.Id,
+                cancellationToken
+            );
+
+        article.Title = request.Title.Trim();
+        article.Summary = request.Summary;
+        article.ContentMarkdown = request.ContentMarkdown;
+        article.CoverImageUrl = _urls.Normalize(request.CoverImageUrl);
+        article.CategoryId = request.CategoryId;
+
+        if (request.Status == ArticleStatus.Published && article.PublishedAt is null)
+            article.PublishedAt = DateTime.UtcNow;
+        article.Status = request.Status;
+
+        var tags = await _tags.GetOrCreateByNamesAsync(request.Tags, cancellationToken);
+        article.ArticleTags.Clear();
+        foreach (var tag in tags)
+            article.ArticleTags.Add(new ArticleTag { ArticleId = article.Id, TagId = tag.Id });
+
+        _articles.Update(article);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var dto = await _articles.GetDetailBySlugAsync(article.Slug, null, cancellationToken);
+        return Result<ArticleDetailDto>.Success(ResolveDetail(dto!));
+    }
+
+    public async Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var article = await _articles.GetByIdAsync(id, cancellationToken);
+        if (article is null)
+            return Result.NotFound("Article not found.");
+
+        _articles.Remove(article);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        return Result.Success();
+    }
+
+    private ArticleDetailDto ResolveDetail(ArticleDetailDto dto) =>
+        dto with
+        {
+            CoverImageUrl = _urls.Resolve(dto.CoverImageUrl),
+        };
+
+    private ArticleListItemDto ResolveListItem(ArticleListItemDto dto) =>
+        dto with
+        {
+            CoverImageUrl = _urls.Resolve(dto.CoverImageUrl),
+        };
+
+    private PagedResult<ArticleListItemDto> ResolvePaged(PagedResult<ArticleListItemDto> paged) =>
+        new(
+            paged.Items.Select(ResolveListItem).ToList(),
+            paged.Page,
+            paged.PageSize,
+            paged.TotalCount
+        );
+
+    private async Task<string> GenerateUniqueSlugAsync(
+        string title,
+        Guid? excludeId,
+        CancellationToken cancellationToken
+    )
+    {
+        var baseSlug = Slug.Generate(title);
+        var candidate = baseSlug;
+        var suffix = 2;
+
+        while (await _articles.SlugExistsAsync(candidate, excludeId, cancellationToken))
+            candidate = $"{baseSlug}-{suffix++}";
+
+        return candidate;
+    }
+}

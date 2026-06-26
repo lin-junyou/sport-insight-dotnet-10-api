@@ -1,0 +1,11 @@
+{
+  "editor.formatOnSave": true,
+  "[csharp]": {
+    "editor.defaultFormatter": "csharpier.csharpier-vscode",
+    "editor.formatOnSave": true
+  },
+  "csharpier.enableDebugLogs": false,
+  "dotnet.format.enable": true,
+  "files.trimTrailingWhitespace": true,
+  "files.insertFinalNewline": true
+}

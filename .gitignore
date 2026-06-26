@@ -1,0 +1,17 @@
+bin/
+obj/
+*.user
+.vs/
+wwwroot/uploads/*
+!wwwroot/uploads/.gitkeep
+
+# Bind-mounted runtime data (Postgres + uploads)
+/data/
+
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+appsettings.Development.json
+appsettings.Production.json
