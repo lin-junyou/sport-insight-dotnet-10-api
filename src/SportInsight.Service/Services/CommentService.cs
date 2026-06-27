@@ -7,6 +7,7 @@ using SportInsight.Core.Enums;
 using SportInsight.Core.Interfaces;
 using SportInsight.Core.Interfaces.Repositories;
 using SportInsight.Core.Interfaces.Services;
+using SportInsight.Service.Turnstile;
 
 namespace SportInsight.Service.Services;
 
@@ -16,18 +17,21 @@ public class CommentService : ICommentService
     private readonly IArticleRepository _articles;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly ITurnstileService _turnstile;
 
     public CommentService(
         ICommentRepository comments,
         IArticleRepository articles,
         UserManager<ApplicationUser> userManager,
-        IUnitOfWork unitOfWork
+        IUnitOfWork unitOfWork,
+        ITurnstileService turnstile
     )
     {
         _comments = comments;
         _articles = articles;
         _userManager = userManager;
         _unitOfWork = unitOfWork;
+        _turnstile = turnstile;
     }
 
     public async Task<IReadOnlyList<CommentDto>> GetForArticleAsync(
@@ -126,5 +130,54 @@ public class CommentService : ICommentService
         _comments.Remove(comment);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return Result.Success();
+    }
+
+    public async Task<Result<CommentDto>> CreateGuestAsync(
+        Guid articleId,
+        GuestCommentRequest request,
+        string? remoteIp,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (await _articles.GetStatusAsync(articleId, cancellationToken) != ArticleStatus.Published)
+            return Result<CommentDto>.NotFound("Article not found.");
+
+        if (string.IsNullOrWhiteSpace(request.GuestName))
+            return Result<CommentDto>.Validation("名稱為必填");
+
+        if (string.IsNullOrWhiteSpace(request.Content))
+            return Result<CommentDto>.Validation("Comment cannot be empty.");
+
+        if (!await _turnstile.VerifyAsync(request.TurnstileToken, remoteIp, cancellationToken))
+            return Result<CommentDto>.Validation("人機驗證失敗，請重試。");
+
+        var comment = new Comment
+        {
+            Id = Guid.NewGuid(),
+            Content = request.Content.Trim(),
+            Status = CommentStatus.Pending,
+            ArticleId = articleId,
+            UserId = null,
+            GuestName = request.GuestName.Trim(),
+            ParentCommentId = request.ParentCommentId,
+        };
+
+        await _comments.AddAsync(comment, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var dto = new CommentDto(
+            comment.Id,
+            comment.Content,
+            comment.Status,
+            articleId,
+            null,
+            comment.GuestName,
+            null,
+            comment.ParentCommentId,
+            comment.CreatedAt,
+            Array.Empty<CommentDto>()
+        );
+
+        return Result<CommentDto>.Success(dto);
     }
 }

@@ -28,8 +28,8 @@ public class CommentRepository : Repository<Comment>, ICommentRepository
                 c.Status,
                 c.ArticleId,
                 c.UserId,
-                UserName = c.User.DisplayName,
-                UserAvatarUrl = c.User.AvatarUrl,
+                UserName = c.User != null ? c.User.DisplayName : (c.GuestName ?? "訪客"),
+                UserAvatarUrl = c.User != null ? c.User.AvatarUrl : null,
                 c.ParentCommentId,
                 c.CreatedAt,
             })
@@ -79,7 +79,7 @@ public class CommentRepository : Repository<Comment>, ICommentRepository
                 c.Status,
                 c.ArticleId,
                 c.Article.Title,
-                c.User.DisplayName,
+                c.User != null ? c.User.DisplayName : (c.GuestName ?? "訪客"),
                 c.CreatedAt
             ))
             .ToListAsync(cancellationToken);

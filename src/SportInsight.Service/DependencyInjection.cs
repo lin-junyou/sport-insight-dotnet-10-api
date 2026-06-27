@@ -6,6 +6,7 @@ using SportInsight.Core.Interfaces.Services;
 using SportInsight.Service.Auth;
 using SportInsight.Service.Media;
 using SportInsight.Service.Services;
+using SportInsight.Service.Turnstile;
 
 namespace SportInsight.Service;
 
@@ -17,6 +18,12 @@ public static class DependencyInjection
     )
     {
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
+        services.Configure<TurnstileOptions>(
+            configuration.GetSection(TurnstileOptions.SectionName)
+        );
+        services.AddHttpClient<ITurnstileService, TurnstileService>(c =>
+            c.BaseAddress = new Uri("https://challenges.cloudflare.com/")
+        );
 
         services.AddScoped<IMediaUrlResolver, MediaUrlResolver>();
         services.AddScoped<ITokenService, TokenService>();

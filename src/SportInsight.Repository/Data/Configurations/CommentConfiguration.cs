@@ -19,10 +19,13 @@ public class CommentConfiguration : IEntityTypeConfiguration<Comment>
             .HasForeignKey(c => c.ArticleId)
             .OnDelete(DeleteBehavior.Cascade);
 
+        builder.Property(c => c.GuestName).HasMaxLength(100);
+
         builder
             .HasOne(c => c.User)
             .WithMany(u => u.Comments)
             .HasForeignKey(c => c.UserId)
+            .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
 
         builder

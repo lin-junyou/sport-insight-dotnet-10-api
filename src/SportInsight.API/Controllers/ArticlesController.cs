@@ -76,6 +76,19 @@ public class ArticlesController : ApiControllerBase
     public async Task<IActionResult> GetComments(Guid articleId, CancellationToken ct) =>
         Ok(await _comments.GetForArticleAsync(articleId, ct));
 
+    [AllowAnonymous]
+    [HttpPost("{articleId:guid}/comments/guest")]
+    public async Task<IActionResult> AddGuestComment(
+        Guid articleId,
+        GuestCommentRequest request,
+        CancellationToken ct
+    )
+    {
+        var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
+        var result = await _comments.CreateGuestAsync(articleId, request, ip, ct);
+        return result.Succeeded ? Ok(result.Value) : HandleError(result);
+    }
+
     [Authorize]
     [HttpPost("{articleId:guid}/comments")]
     public async Task<IActionResult> AddComment(

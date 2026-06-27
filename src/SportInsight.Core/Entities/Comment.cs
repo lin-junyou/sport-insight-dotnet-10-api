@@ -11,8 +11,10 @@ public class Comment
     public Guid ArticleId { get; set; }
     public Article Article { get; set; } = null!;
 
-    public Guid UserId { get; set; }
-    public ApplicationUser User { get; set; } = null!;
+    public Guid? UserId { get; set; }
+    public ApplicationUser? User { get; set; }
+
+    public string? GuestName { get; set; }
 
     public Guid? ParentCommentId { get; set; }
     public Comment? ParentComment { get; set; }

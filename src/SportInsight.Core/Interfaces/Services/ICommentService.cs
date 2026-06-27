@@ -17,6 +17,12 @@ public interface ICommentService
         Guid userId,
         CancellationToken cancellationToken = default
     );
+    Task<Result<CommentDto>> CreateGuestAsync(
+        Guid articleId,
+        GuestCommentRequest request,
+        string? remoteIp,
+        CancellationToken cancellationToken = default
+    );
     Task<PagedResult<AdminCommentDto>> GetForModerationAsync(
         int page,
         int pageSize,

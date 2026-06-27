@@ -7,7 +7,7 @@ public record CommentDto(
     string Content,
     CommentStatus Status,
     Guid ArticleId,
-    Guid UserId,
+    Guid? UserId,
     string UserName,
     string? UserAvatarUrl,
     Guid? ParentCommentId,
@@ -16,6 +16,13 @@ public record CommentDto(
 );
 
 public record CreateCommentRequest(string Content, Guid? ParentCommentId);
+
+public record GuestCommentRequest(
+    string Content,
+    Guid? ParentCommentId,
+    string GuestName,
+    string TurnstileToken
+);
 
 public record AdminCommentDto(
     Guid Id,
