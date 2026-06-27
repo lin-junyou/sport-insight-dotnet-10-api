@@ -494,6 +494,23 @@ namespace SportInsight.Repository.Migrations
                     b.ToTable("RefreshTokens");
                 });
 
+            modelBuilder.Entity("SportInsight.Core.Entities.SiteSetting", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("RegistrationOpen")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SiteSettings");
+                });
+
             modelBuilder.Entity("SportInsight.Core.Entities.Tag", b =>
                 {
                     b.Property<Guid>("Id")

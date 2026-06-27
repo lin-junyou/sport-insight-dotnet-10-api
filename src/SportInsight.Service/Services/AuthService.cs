@@ -17,13 +17,15 @@ public class AuthService : IAuthService
     private readonly IUnitOfWork _unitOfWork;
     private readonly ITokenService _tokenService;
     private readonly JwtOptions _jwtOptions;
+    private readonly ISettingsService _settings;
 
     public AuthService(
         UserManager<ApplicationUser> userManager,
         IRefreshTokenRepository refreshTokens,
         IUnitOfWork unitOfWork,
         ITokenService tokenService,
-        IOptions<JwtOptions> jwtOptions
+        IOptions<JwtOptions> jwtOptions,
+        ISettingsService settings
     )
     {
         _userManager = userManager;
@@ -31,6 +33,7 @@ public class AuthService : IAuthService
         _unitOfWork = unitOfWork;
         _tokenService = tokenService;
         _jwtOptions = jwtOptions.Value;
+        _settings = settings;
     }
 
     public async Task<Result<AuthResponse>> RegisterAsync(
@@ -38,6 +41,9 @@ public class AuthService : IAuthService
         CancellationToken cancellationToken = default
     )
     {
+        if (!await _settings.IsRegistrationOpenAsync(cancellationToken))
+            return Result<AuthResponse>.Forbidden("目前未開放註冊。");
+
         var existing = await _userManager.FindByEmailAsync(request.Email);
         if (existing is not null)
             return Result<AuthResponse>.Conflict("An account with this email already exists.");

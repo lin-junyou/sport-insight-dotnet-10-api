@@ -35,6 +35,7 @@ public static class DependencyInjection
         services.AddScoped<ILikeService, LikeService>();
         services.AddScoped<IMediaService, MediaService>();
         services.AddScoped<IDashboardService, DashboardService>();
+        services.AddScoped<ISettingsService, SettingsService>();
 
         services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly);
 
