@@ -1,4 +1,5 @@
-using Microsoft.AspNetCore.Mvc;
+using SportInsight.API.Contracts;
+using SportInsight.API.Http;
 
 namespace SportInsight.API.Middleware;
 
@@ -31,16 +32,16 @@ public class ExceptionHandlingMiddleware
                 context.Request.Path
             );
 
-            var problem = new ProblemDetails
-            {
-                Status = StatusCodes.Status500InternalServerError,
-                Title = "An unexpected error occurred.",
-                Type = "https://tools.ietf.org/html/rfc7231#section-6.6.1",
-            };
+            var envelope = ApiResponse.Fail(
+                ApiErrorCodes.Internal,
+                "An unexpected error occurred.",
+                details: null,
+                context.GetRequestId()
+            );
 
             context.Response.StatusCode = StatusCodes.Status500InternalServerError;
-            context.Response.ContentType = "application/problem+json";
-            await context.Response.WriteAsJsonAsync(problem);
+            context.Response.ContentType = "application/json";
+            await context.Response.WriteAsJsonAsync(envelope);
         }
     }
 }

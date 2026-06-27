@@ -1,11 +1,16 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Serilog;
 using SportInsight.API.Auth;
+using SportInsight.API.Contracts;
+using SportInsight.API.Filters;
+using SportInsight.API.Http;
 using SportInsight.API.Middleware;
 using SportInsight.Core.Entities;
 using SportInsight.Core.Interfaces;
@@ -26,10 +31,40 @@ builder.Host.UseSerilog(
 
 // ---- Services ----
 builder
-    .Services.AddControllers()
+    .Services.AddControllers(options => options.Filters.Add<EnvelopeResultFilter>())
     .AddJsonOptions(options =>
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter())
     );
+
+// Model-binding/validation failures (the [ApiController] automatic 400) are returned in
+// the standard error envelope instead of ASP.NET's default ValidationProblemDetails.
+builder.Services.Configure<ApiBehaviorOptions>(options =>
+{
+    options.InvalidModelStateResponseFactory = context =>
+    {
+        var errors = context
+            .ModelState.Where(kv => kv.Value is not null && kv.Value.Errors.Count > 0)
+            .SelectMany(kv =>
+                kv.Value!.Errors.Select(e => new ApiFieldError
+                {
+                    Field = JsonNamingPolicy.CamelCase.ConvertName(kv.Key),
+                    Message = string.IsNullOrWhiteSpace(e.ErrorMessage)
+                        ? "Invalid value."
+                        : e.ErrorMessage,
+                    Type = "VALIDATION",
+                })
+            )
+            .ToList();
+
+        var envelope = ApiResponse.Fail(
+            ApiErrorCodes.Validation,
+            "Request validation failed",
+            new ApiErrorDetails { Errors = errors },
+            context.HttpContext.GetRequestId()
+        );
+        return new BadRequestObjectResult(envelope);
+    };
+});
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
@@ -112,6 +147,39 @@ builder
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key)),
             ClockSkew = TimeSpan.FromSeconds(30),
         };
+
+        // Return the standard error envelope for auth failures (otherwise the framework
+        // writes an empty 401/403 body).
+        options.Events = new JwtBearerEvents
+        {
+            OnChallenge = async context =>
+            {
+                context.HandleResponse();
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                context.Response.ContentType = "application/json";
+                await context.Response.WriteAsJsonAsync(
+                    ApiResponse.Fail(
+                        ApiErrorCodes.Unauthorized,
+                        "Authentication is required.",
+                        details: null,
+                        context.HttpContext.GetRequestId()
+                    )
+                );
+            },
+            OnForbidden = async context =>
+            {
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                context.Response.ContentType = "application/json";
+                await context.Response.WriteAsJsonAsync(
+                    ApiResponse.Fail(
+                        ApiErrorCodes.Forbidden,
+                        "You do not have permission to access this resource.",
+                        details: null,
+                        context.HttpContext.GetRequestId()
+                    )
+                );
+            },
+        };
     });
 
 builder.Services.AddAuthorization();
@@ -143,6 +211,7 @@ builder.Services.AddCors(options =>
 var app = builder.Build();
 
 // ---- Pipeline ----
+app.UseMiddleware<RequestIdMiddleware>();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseSerilogRequestLogging();
 
