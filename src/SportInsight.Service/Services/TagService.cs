@@ -19,13 +19,15 @@ public class TagService : ITagService
     }
 
     public Task<IReadOnlyList<TagListItemDto>> GetAllAsync(
+        string? language = null,
         CancellationToken cancellationToken = default
-    ) => _tags.GetAllAsync(cancellationToken);
+    ) => _tags.GetAllAsync(language, cancellationToken);
 
     public Task<IReadOnlyList<TagListItemDto>> GetPopularAsync(
         int take,
+        string? language = null,
         CancellationToken cancellationToken = default
-    ) => _tags.GetPopularAsync(Math.Clamp(take, 1, 50), cancellationToken);
+    ) => _tags.GetPopularAsync(Math.Clamp(take, 1, 50), language, cancellationToken);
 
     public async Task<Result<TagListItemDto>> CreateAsync(
         CreateTagRequest request,
@@ -33,7 +35,7 @@ public class TagService : ITagService
     )
     {
         var slug = Slug.Generate(request.Name);
-        if (await _tags.SlugExistsAsync(slug, null, cancellationToken))
+        if (await _tags.SlugExistsAsync(slug, request.Language, null, cancellationToken))
             return Result<TagListItemDto>.Conflict("A tag with a similar name already exists.");
 
         var tag = new Tag
@@ -41,11 +43,14 @@ public class TagService : ITagService
             Id = Guid.NewGuid(),
             Name = request.Name.Trim(),
             Slug = slug,
+            Language = request.Language,
         };
         await _tags.AddAsync(tag, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return Result<TagListItemDto>.Success(new TagListItemDto(tag.Id, tag.Name, tag.Slug, 0));
+        return Result<TagListItemDto>.Success(
+            new TagListItemDto(tag.Id, tag.Name, tag.Slug, 0, tag.Language)
+        );
     }
 
     public async Task<Result<TagListItemDto>> UpdateAsync(
@@ -59,15 +64,18 @@ public class TagService : ITagService
             return Result<TagListItemDto>.NotFound("Tag not found.");
 
         var slug = Slug.Generate(request.Name);
-        if (await _tags.SlugExistsAsync(slug, id, cancellationToken))
+        if (await _tags.SlugExistsAsync(slug, request.Language, id, cancellationToken))
             return Result<TagListItemDto>.Conflict("A tag with a similar name already exists.");
 
         tag.Name = request.Name.Trim();
         tag.Slug = slug;
+        tag.Language = request.Language;
         _tags.Update(tag);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return Result<TagListItemDto>.Success(new TagListItemDto(tag.Id, tag.Name, tag.Slug, 0));
+        return Result<TagListItemDto>.Success(
+            new TagListItemDto(tag.Id, tag.Name, tag.Slug, 0, tag.Language)
+        );
     }
 
     public async Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default)

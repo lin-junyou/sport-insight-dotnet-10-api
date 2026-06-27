@@ -24,10 +24,19 @@ public class CategoryServiceTests
     public async Task CreateAsync_creates_when_slug_is_free()
     {
         _repo
-            .Setup(r => r.SlugExistsAsync(It.IsAny<string>(), null, It.IsAny<CancellationToken>()))
+            .Setup(r =>
+                r.SlugExistsAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    null,
+                    It.IsAny<CancellationToken>()
+                )
+            )
             .ReturnsAsync(false);
 
-        var result = await _sut.CreateAsync(new CreateCategoryRequest("Sports Nutrition", "desc"));
+        var result = await _sut.CreateAsync(
+            new CreateCategoryRequest("Sports Nutrition", "desc", "en")
+        );
 
         Assert.True(result.Succeeded);
         Assert.Equal("sports-nutrition", result.Value!.Slug);
@@ -42,10 +51,19 @@ public class CategoryServiceTests
     public async Task CreateAsync_returns_conflict_when_slug_exists()
     {
         _repo
-            .Setup(r => r.SlugExistsAsync(It.IsAny<string>(), null, It.IsAny<CancellationToken>()))
+            .Setup(r =>
+                r.SlugExistsAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    null,
+                    It.IsAny<CancellationToken>()
+                )
+            )
             .ReturnsAsync(true);
 
-        var result = await _sut.CreateAsync(new CreateCategoryRequest("Sports Nutrition", null));
+        var result = await _sut.CreateAsync(
+            new CreateCategoryRequest("Sports Nutrition", null, "en")
+        );
 
         Assert.False(result.Succeeded);
         Assert.Equal(ErrorType.Conflict, result.ErrorType);

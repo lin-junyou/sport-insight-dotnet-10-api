@@ -83,8 +83,17 @@ public class ArticleService : IArticleService
         if (!await _categories.ExistsAsync(request.CategoryId, cancellationToken))
             return Result<ArticleDetailDto>.Validation("The selected category does not exist.");
 
-        var slug = await GenerateUniqueSlugAsync(request.Title, null, cancellationToken);
-        var tags = await _tags.GetOrCreateByNamesAsync(request.Tags, cancellationToken);
+        var slug = await GenerateUniqueSlugAsync(
+            request.Title,
+            request.Language,
+            null,
+            cancellationToken
+        );
+        var tags = await _tags.GetOrCreateByNamesAsync(
+            request.Tags,
+            request.Language,
+            cancellationToken
+        );
 
         var article = new Article
         {
@@ -97,6 +106,7 @@ public class ArticleService : IArticleService
             Status = request.Status,
             CategoryId = request.CategoryId,
             AuthorId = authorId,
+            Language = request.Language,
             PublishedAt = request.Status == ArticleStatus.Published ? DateTime.UtcNow : null,
         };
 
@@ -126,6 +136,7 @@ public class ArticleService : IArticleService
         if (!string.Equals(article.Title, request.Title.Trim(), StringComparison.Ordinal))
             article.Slug = await GenerateUniqueSlugAsync(
                 request.Title,
+                request.Language,
                 article.Id,
                 cancellationToken
             );
@@ -135,12 +146,17 @@ public class ArticleService : IArticleService
         article.ContentMarkdown = request.ContentMarkdown;
         article.CoverImageUrl = _urls.Normalize(request.CoverImageUrl);
         article.CategoryId = request.CategoryId;
+        article.Language = request.Language;
 
         if (request.Status == ArticleStatus.Published && article.PublishedAt is null)
             article.PublishedAt = DateTime.UtcNow;
         article.Status = request.Status;
 
-        var tags = await _tags.GetOrCreateByNamesAsync(request.Tags, cancellationToken);
+        var tags = await _tags.GetOrCreateByNamesAsync(
+            request.Tags,
+            request.Language,
+            cancellationToken
+        );
         article.ArticleTags.Clear();
         foreach (var tag in tags)
             article.ArticleTags.Add(new ArticleTag { ArticleId = article.Id, TagId = tag.Id });
@@ -185,6 +201,7 @@ public class ArticleService : IArticleService
 
     private async Task<string> GenerateUniqueSlugAsync(
         string title,
+        string language,
         Guid? excludeId,
         CancellationToken cancellationToken
     )
@@ -193,7 +210,7 @@ public class ArticleService : IArticleService
         var candidate = baseSlug;
         var suffix = 2;
 
-        while (await _articles.SlugExistsAsync(candidate, excludeId, cancellationToken))
+        while (await _articles.SlugExistsAsync(candidate, language, excludeId, cancellationToken))
             candidate = $"{baseSlug}-{suffix++}";
 
         return candidate;

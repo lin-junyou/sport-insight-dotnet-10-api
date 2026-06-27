@@ -31,11 +31,15 @@ public class ArticleRepository : Repository<Article>, IArticleRepository
 
     public async Task<bool> SlugExistsAsync(
         string slug,
+        string language,
         Guid? excludeId = null,
         CancellationToken cancellationToken = default
     ) =>
         await Set.AnyAsync(
-            a => a.Slug == slug && (excludeId == null || a.Id != excludeId),
+            a =>
+                a.Slug == slug
+                && a.Language == language
+                && (excludeId == null || a.Id != excludeId),
             cancellationToken
         );
 
@@ -76,6 +80,9 @@ public class ArticleRepository : Repository<Article>, IArticleRepository
             );
         }
 
+        if (!string.IsNullOrWhiteSpace(q.Language))
+            query = query.Where(a => a.Language == q.Language);
+
         query = q.Sort switch
         {
             ArticleSort.Updated => query.OrderByDescending(a => a.UpdatedAt),
@@ -108,7 +115,8 @@ public class ArticleRepository : Repository<Article>, IArticleRepository
                     .ToList(),
                 a.PublishedAt,
                 a.CreatedAt,
-                a.UpdatedAt
+                a.UpdatedAt,
+                a.Language
             ))
             .ToListAsync(cancellationToken);
 
@@ -147,7 +155,8 @@ public class ArticleRepository : Repository<Article>, IArticleRepository
                     .ToList(),
                 a.PublishedAt,
                 a.CreatedAt,
-                a.UpdatedAt
+                a.UpdatedAt,
+                a.Language
             ))
             .FirstOrDefaultAsync(cancellationToken);
     }

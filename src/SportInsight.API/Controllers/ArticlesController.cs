@@ -38,6 +38,7 @@ public class ArticlesController : ApiControllerBase
         [FromQuery] string q,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
+        [FromQuery] string? lang = null,
         CancellationToken ct = default
     )
     {
@@ -47,6 +48,7 @@ public class ArticlesController : ApiControllerBase
             Page = page,
             PageSize = pageSize,
             Status = ArticleStatus.Published,
+            Language = lang,
         };
         return Ok(await _articles.GetPagedAsync(query, ct));
     }

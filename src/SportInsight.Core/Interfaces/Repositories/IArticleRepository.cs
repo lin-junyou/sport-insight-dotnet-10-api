@@ -23,6 +23,7 @@ public interface IArticleRepository : IRepository<Article>
     Task<Article?> GetWithTagsAsync(Guid id, CancellationToken cancellationToken = default);
     Task<bool> SlugExistsAsync(
         string slug,
+        string language,
         Guid? excludeId = null,
         CancellationToken cancellationToken = default
     );

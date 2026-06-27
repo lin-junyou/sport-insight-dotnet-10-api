@@ -18,7 +18,8 @@ public record ArticleListItemDto(
     IReadOnlyList<TagDto> Tags,
     DateTime? PublishedAt,
     DateTime CreatedAt,
-    DateTime UpdatedAt
+    DateTime UpdatedAt,
+    string Language
 );
 
 public record ArticleDetailDto(
@@ -42,7 +43,8 @@ public record ArticleDetailDto(
     IReadOnlyList<TagDto> Tags,
     DateTime? PublishedAt,
     DateTime CreatedAt,
-    DateTime UpdatedAt
+    DateTime UpdatedAt,
+    string Language
 );
 
 public record TagDto(Guid Id, string Name, string Slug);
@@ -54,7 +56,8 @@ public record CreateArticleRequest(
     string? CoverImageUrl,
     Guid CategoryId,
     IReadOnlyList<string> Tags,
-    ArticleStatus Status
+    ArticleStatus Status,
+    string Language
 );
 
 public record UpdateArticleRequest(
@@ -64,7 +67,8 @@ public record UpdateArticleRequest(
     string? CoverImageUrl,
     Guid CategoryId,
     IReadOnlyList<string> Tags,
-    ArticleStatus Status
+    ArticleStatus Status,
+    string Language
 );
 
 public enum ArticleSort
@@ -84,4 +88,5 @@ public class ArticleQuery
     public string? Search { get; set; }
     public ArticleSort Sort { get; set; } = ArticleSort.Latest;
     public ArticleStatus? Status { get; set; }
+    public string? Language { get; set; }
 }

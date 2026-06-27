@@ -11,6 +11,7 @@ public class Article
     public string ContentMarkdown { get; set; } = string.Empty;
     public string? CoverImageUrl { get; set; }
     public ArticleStatus Status { get; set; } = ArticleStatus.Draft;
+    public string Language { get; set; } = "en";
 
     public Guid CategoryId { get; set; }
     public Category Category { get; set; } = null!;

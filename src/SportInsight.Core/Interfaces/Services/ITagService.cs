@@ -5,9 +5,13 @@ namespace SportInsight.Core.Interfaces.Services;
 
 public interface ITagService
 {
-    Task<IReadOnlyList<TagListItemDto>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<TagListItemDto>> GetAllAsync(
+        string? language = null,
+        CancellationToken cancellationToken = default
+    );
     Task<IReadOnlyList<TagListItemDto>> GetPopularAsync(
         int take,
+        string? language = null,
         CancellationToken cancellationToken = default
     );
     Task<Result<TagListItemDto>> CreateAsync(

@@ -15,7 +15,8 @@ public class ArticleConfiguration : IEntityTypeConfiguration<Article>
         builder.Property(a => a.ContentMarkdown).IsRequired();
         builder.Property(a => a.CoverImageUrl).HasMaxLength(1000);
 
-        builder.HasIndex(a => a.Slug).IsUnique();
+        builder.Property(a => a.Language).IsRequired().HasMaxLength(10);
+        builder.HasIndex(a => new { a.Slug, a.Language }).IsUnique();
         builder.HasIndex(a => a.Status);
         builder.HasIndex(a => a.PublishedAt);
 

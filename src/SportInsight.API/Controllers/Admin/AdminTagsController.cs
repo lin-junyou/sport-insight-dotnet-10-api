@@ -16,7 +16,7 @@ public class AdminTagsController : ApiControllerBase
 
     [HttpGet]
     public async Task<IActionResult> GetAll(CancellationToken ct) =>
-        Ok(await _tags.GetAllAsync(ct));
+        Ok(await _tags.GetAllAsync(cancellationToken: ct));
 
     [HttpPost]
     public async Task<IActionResult> Create(CreateTagRequest request, CancellationToken ct) =>

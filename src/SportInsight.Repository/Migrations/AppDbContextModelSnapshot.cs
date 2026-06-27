@@ -253,6 +253,11 @@ namespace SportInsight.Repository.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
                     b.Property<DateTime?>("PublishedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -288,10 +293,10 @@ namespace SportInsight.Repository.Migrations
 
                     b.HasIndex("PublishedAt");
 
-                    b.HasIndex("Slug")
-                        .IsUnique();
-
                     b.HasIndex("Status");
+
+                    b.HasIndex("Slug", "Language")
+                        .IsUnique();
 
                     b.ToTable("Articles");
                 });
@@ -349,6 +354,11 @@ namespace SportInsight.Repository.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -361,7 +371,7 @@ namespace SportInsight.Repository.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Slug")
+                    b.HasIndex("Slug", "Language")
                         .IsUnique();
 
                     b.ToTable("Categories");
@@ -489,6 +499,11 @@ namespace SportInsight.Repository.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -501,7 +516,7 @@ namespace SportInsight.Repository.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Slug")
+                    b.HasIndex("Slug", "Language")
                         .IsUnique();
 
                     b.ToTable("Tags");

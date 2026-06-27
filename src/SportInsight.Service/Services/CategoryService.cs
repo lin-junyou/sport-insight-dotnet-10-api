@@ -19,8 +19,9 @@ public class CategoryService : ICategoryService
     }
 
     public Task<IReadOnlyList<CategoryDto>> GetAllAsync(
+        string? language = null,
         CancellationToken cancellationToken = default
-    ) => _categories.GetAllAsync(cancellationToken);
+    ) => _categories.GetAllAsync(language, cancellationToken);
 
     public async Task<Result<CategoryDto>> CreateAsync(
         CreateCategoryRequest request,
@@ -28,7 +29,7 @@ public class CategoryService : ICategoryService
     )
     {
         var slug = Slug.Generate(request.Name);
-        if (await _categories.SlugExistsAsync(slug, null, cancellationToken))
+        if (await _categories.SlugExistsAsync(slug, request.Language, null, cancellationToken))
             return Result<CategoryDto>.Conflict("A category with a similar name already exists.");
 
         var category = new Category
@@ -37,13 +38,21 @@ public class CategoryService : ICategoryService
             Name = request.Name.Trim(),
             Slug = slug,
             Description = request.Description,
+            Language = request.Language,
         };
 
         await _categories.AddAsync(category, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result<CategoryDto>.Success(
-            new CategoryDto(category.Id, category.Name, category.Slug, category.Description, 0)
+            new CategoryDto(
+                category.Id,
+                category.Name,
+                category.Slug,
+                category.Description,
+                0,
+                category.Language
+            )
         );
     }
 
@@ -58,18 +67,26 @@ public class CategoryService : ICategoryService
             return Result<CategoryDto>.NotFound("Category not found.");
 
         var slug = Slug.Generate(request.Name);
-        if (await _categories.SlugExistsAsync(slug, id, cancellationToken))
+        if (await _categories.SlugExistsAsync(slug, request.Language, id, cancellationToken))
             return Result<CategoryDto>.Conflict("A category with a similar name already exists.");
 
         category.Name = request.Name.Trim();
         category.Slug = slug;
         category.Description = request.Description;
+        category.Language = request.Language;
 
         _categories.Update(category);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result<CategoryDto>.Success(
-            new CategoryDto(category.Id, category.Name, category.Slug, category.Description, 0)
+            new CategoryDto(
+                category.Id,
+                category.Name,
+                category.Slug,
+                category.Description,
+                0,
+                category.Language
+            )
         );
     }
 

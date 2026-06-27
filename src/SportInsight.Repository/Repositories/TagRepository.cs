@@ -13,23 +13,35 @@ public class TagRepository : Repository<Tag>, ITagRepository
         : base(db) { }
 
     public async Task<IReadOnlyList<TagListItemDto>> GetAllAsync(
+        string? language = null,
         CancellationToken cancellationToken = default
-    ) =>
-        await Set.AsNoTracking()
+    )
+    {
+        var query = Set.AsNoTracking().AsQueryable();
+        if (!string.IsNullOrWhiteSpace(language))
+            query = query.Where(t => t.Language == language);
+        return await query
             .OrderBy(t => t.Name)
-            .Select(t => new TagListItemDto(t.Id, t.Name, t.Slug, t.ArticleTags.Count))
+            .Select(t => new TagListItemDto(t.Id, t.Name, t.Slug, t.ArticleTags.Count, t.Language))
             .ToListAsync(cancellationToken);
+    }
 
     public async Task<IReadOnlyList<TagListItemDto>> GetPopularAsync(
         int take,
+        string? language = null,
         CancellationToken cancellationToken = default
-    ) =>
-        await Set.AsNoTracking()
+    )
+    {
+        var query = Set.AsNoTracking().AsQueryable();
+        if (!string.IsNullOrWhiteSpace(language))
+            query = query.Where(t => t.Language == language);
+        return await query
             .OrderByDescending(t => t.ArticleTags.Count)
             .ThenBy(t => t.Name)
             .Take(take)
-            .Select(t => new TagListItemDto(t.Id, t.Name, t.Slug, t.ArticleTags.Count))
+            .Select(t => new TagListItemDto(t.Id, t.Name, t.Slug, t.ArticleTags.Count, t.Language))
             .ToListAsync(cancellationToken);
+    }
 
     public async Task<Tag?> GetBySlugAsync(
         string slug,
@@ -38,16 +50,21 @@ public class TagRepository : Repository<Tag>, ITagRepository
 
     public async Task<bool> SlugExistsAsync(
         string slug,
+        string language,
         Guid? excludeId = null,
         CancellationToken cancellationToken = default
     ) =>
         await Set.AnyAsync(
-            t => t.Slug == slug && (excludeId == null || t.Id != excludeId),
+            t =>
+                t.Slug == slug
+                && t.Language == language
+                && (excludeId == null || t.Id != excludeId),
             cancellationToken
         );
 
     public async Task<IReadOnlyList<Tag>> GetOrCreateByNamesAsync(
         IEnumerable<string> names,
+        string language,
         CancellationToken cancellationToken = default
     )
     {
@@ -62,7 +79,8 @@ public class TagRepository : Repository<Tag>, ITagRepository
             return Array.Empty<Tag>();
 
         var slugs = cleaned.Select(c => c.Slug).ToList();
-        var existing = await Set.Where(t => slugs.Contains(t.Slug)).ToListAsync(cancellationToken);
+        var existing = await Set.Where(t => t.Language == language && slugs.Contains(t.Slug))
+            .ToListAsync(cancellationToken);
         var existingSlugs = existing.Select(t => t.Slug).ToHashSet();
 
         var toCreate = cleaned
@@ -72,6 +90,7 @@ public class TagRepository : Repository<Tag>, ITagRepository
                 Id = Guid.NewGuid(),
                 Name = c.Name,
                 Slug = c.Slug,
+                Language = language,
             })
             .ToList();
 

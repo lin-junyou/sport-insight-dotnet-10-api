@@ -5,7 +5,10 @@ namespace SportInsight.Core.Interfaces.Services;
 
 public interface ICategoryService
 {
-    Task<IReadOnlyList<CategoryDto>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<CategoryDto>> GetAllAsync(
+        string? language = null,
+        CancellationToken cancellationToken = default
+    );
     Task<Result<CategoryDto>> CreateAsync(
         CreateCategoryRequest request,
         CancellationToken cancellationToken = default

@@ -11,6 +11,6 @@ public class CategoriesController : ApiControllerBase
     public CategoriesController(ICategoryService categories) => _categories = categories;
 
     [HttpGet]
-    public async Task<IActionResult> GetAll(CancellationToken ct) =>
-        Ok(await _categories.GetAllAsync(ct));
+    public async Task<IActionResult> GetAll([FromQuery] string? lang, CancellationToken ct) =>
+        Ok(await _categories.GetAllAsync(lang, ct));
 }

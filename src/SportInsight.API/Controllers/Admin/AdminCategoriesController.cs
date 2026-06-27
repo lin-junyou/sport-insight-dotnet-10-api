@@ -16,7 +16,7 @@ public class AdminCategoriesController : ApiControllerBase
 
     [HttpGet]
     public async Task<IActionResult> GetAll(CancellationToken ct) =>
-        Ok(await _categories.GetAllAsync(ct));
+        Ok(await _categories.GetAllAsync(cancellationToken: ct));
 
     [HttpPost]
     public async Task<IActionResult> Create(CreateCategoryRequest request, CancellationToken ct) =>
