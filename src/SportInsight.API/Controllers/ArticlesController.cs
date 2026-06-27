@@ -25,11 +25,16 @@ public class ArticlesController : ApiControllerBase
         _likes = likes;
     }
 
-    // GET api/articles?categorySlug=&tagSlug=&search=&sort=&page=&pageSize=
+    // GET api/articles?categorySlug=&tagSlug=&search=&sort=&page=&pageSize=&lang=
     [HttpGet]
-    public async Task<IActionResult> GetPaged([FromQuery] ArticleQuery query, CancellationToken ct)
+    public async Task<IActionResult> GetPaged(
+        [FromQuery] ArticleQuery query,
+        [FromQuery(Name = "lang")] string? lang,
+        CancellationToken ct
+    )
     {
         query.Status = ArticleStatus.Published; // public listing only shows published
+        query.Language = lang; // canonical public language filter param is `lang`
         return Ok(await _articles.GetPagedAsync(query, ct));
     }
 
