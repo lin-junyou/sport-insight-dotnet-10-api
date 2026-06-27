@@ -58,10 +58,15 @@ public class ArticlesController : ApiControllerBase
         return Ok(await _articles.GetPagedAsync(query, ct));
     }
 
+    // trackView=false lets the SSG prerender fetch full content without inflating views.
     [HttpGet("{slug}")]
-    public async Task<IActionResult> GetBySlug(string slug, CancellationToken ct)
+    public async Task<IActionResult> GetBySlug(
+        string slug,
+        CancellationToken ct,
+        [FromQuery] bool trackView = true
+    )
     {
-        var result = await _articles.GetBySlugAsync(slug, trackView: true, ct);
+        var result = await _articles.GetBySlugAsync(slug, trackView, ct);
         if (!result.Succeeded)
             return HandleError(result);
 
