@@ -219,6 +219,27 @@ public class ArticleService : IArticleService
         return Result<ArticleDetailDto>.Success(ResolveDetail(dto!));
     }
 
+    public async Task<Result> SetFeaturedAsync(
+        Guid id,
+        bool isFeatured,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var article = await _articles.GetByIdAsync(id, cancellationToken);
+        if (article is null)
+            return Result.NotFound("Article not found.");
+
+        article.IsFeatured = isFeatured;
+        _articles.Update(article);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        // Featuring affects the public home page, so trigger a rebuild when it's live.
+        if (article.Status == ArticleStatus.Published)
+            _debouncer.Schedule();
+
+        return Result.Success();
+    }
+
     public async Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var article = await _articles.GetByIdAsync(id, cancellationToken);

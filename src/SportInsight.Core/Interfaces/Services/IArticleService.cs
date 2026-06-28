@@ -34,5 +34,10 @@ public interface IArticleService
         UpdateArticleRequest request,
         CancellationToken cancellationToken = default
     );
+    Task<Result> SetFeaturedAsync(
+        Guid id,
+        bool isFeatured,
+        CancellationToken cancellationToken = default
+    );
     Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default);
 }

@@ -81,6 +81,8 @@ public record UpdateArticleRequest(
     bool IsFeatured = false
 );
 
+public record SetFeaturedRequest(bool IsFeatured);
+
 public enum ArticleSort
 {
     Latest = 0,

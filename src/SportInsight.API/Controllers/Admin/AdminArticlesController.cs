@@ -42,6 +42,13 @@ public class AdminArticlesController : ApiControllerBase
         CancellationToken ct
     ) => FromResult(await _articles.UpdateAsync(id, request, ct));
 
+    [HttpPatch("{id:guid}/featured")]
+    public async Task<IActionResult> SetFeatured(
+        Guid id,
+        SetFeaturedRequest request,
+        CancellationToken ct
+    ) => FromResult(await _articles.SetFeaturedAsync(id, request.IsFeatured, ct));
+
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(Guid id, CancellationToken ct) =>
         FromResult(await _articles.DeleteAsync(id, ct));
