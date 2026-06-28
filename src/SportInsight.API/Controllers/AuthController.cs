@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using SportInsight.Core.DTOs.Auth;
 using SportInsight.Core.Interfaces.Services;
 
@@ -12,10 +13,12 @@ public class AuthController : ApiControllerBase
 
     public AuthController(IAuthService auth) => _auth = auth;
 
+    [EnableRateLimiting("auth")]
     [HttpPost("register")]
     public async Task<IActionResult> Register(RegisterRequest request, CancellationToken ct) =>
         FromResult(await _auth.RegisterAsync(request, ct));
 
+    [EnableRateLimiting("auth")]
     [HttpPost("login")]
     public async Task<IActionResult> Login(LoginRequest request, CancellationToken ct) =>
         FromResult(await _auth.LoginAsync(request, ct));

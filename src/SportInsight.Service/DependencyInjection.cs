@@ -30,6 +30,7 @@ public static class DependencyInjection
             configuration.GetSection(DeployHookOptions.SectionName)
         );
         services.AddHttpClient<IDeployHookService, DeployHookService>();
+        services.AddSingleton<DeployHookDebouncer>();
 
         services.AddScoped<IMediaUrlResolver, MediaUrlResolver>();
         services.AddScoped<ITokenService, TokenService>();

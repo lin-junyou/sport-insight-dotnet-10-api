@@ -83,4 +83,5 @@ public static class ApiErrorCodes
     public const string Unauthorized = "UNAUTHORIZED";
     public const string Forbidden = "FORBIDDEN";
     public const string Internal = "INTERNAL_ERROR";
+    public const string RateLimited = "RATE_LIMITED";
 }

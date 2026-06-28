@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using SportInsight.Core.DTOs.Articles;
 using SportInsight.Core.DTOs.Comments;
 using SportInsight.Core.Enums;
@@ -82,6 +83,7 @@ public class ArticlesController : ApiControllerBase
         Ok(await _comments.GetForArticleAsync(articleId, ct));
 
     [AllowAnonymous]
+    [EnableRateLimiting("comments")]
     [HttpPost("{articleId:guid}/comments/guest")]
     public async Task<IActionResult> AddGuestComment(
         Guid articleId,
@@ -121,6 +123,7 @@ public class ArticlesController : ApiControllerBase
     public record GuestLikeRequest(bool Liked);
 
     [AllowAnonymous]
+    [EnableRateLimiting("comments")]
     [HttpPost("{articleId:guid}/like/guest")]
     public async Task<IActionResult> GuestLike(
         Guid articleId,

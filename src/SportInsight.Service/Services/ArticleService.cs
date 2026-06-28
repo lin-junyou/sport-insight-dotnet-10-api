@@ -17,7 +17,7 @@ public class ArticleService : IArticleService
     private readonly ITagRepository _tags;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMediaUrlResolver _urls;
-    private readonly IDeployHookService _deployHook;
+    private readonly DeployHookDebouncer _debouncer;
 
     public ArticleService(
         IArticleRepository articles,
@@ -25,7 +25,7 @@ public class ArticleService : IArticleService
         ITagRepository tags,
         IUnitOfWork unitOfWork,
         IMediaUrlResolver urls,
-        IDeployHookService deployHook
+        DeployHookDebouncer debouncer
     )
     {
         _articles = articles;
@@ -33,7 +33,7 @@ public class ArticleService : IArticleService
         _tags = tags;
         _unitOfWork = unitOfWork;
         _urls = urls;
-        _deployHook = deployHook;
+        _debouncer = debouncer;
     }
 
     public async Task<PagedResult<ArticleListItemDto>> GetPagedAsync(
@@ -121,7 +121,7 @@ public class ArticleService : IArticleService
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         if (article.Status == ArticleStatus.Published)
-            await _deployHook.TriggerAsync(cancellationToken);
+            _debouncer.Schedule();
 
         var dto = await _articles.GetDetailBySlugAsync(slug, null, cancellationToken);
         return Result<ArticleDetailDto>.Success(ResolveDetail(dto!));
@@ -172,7 +172,7 @@ public class ArticleService : IArticleService
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         if (article.Status == ArticleStatus.Published)
-            await _deployHook.TriggerAsync(cancellationToken);
+            _debouncer.Schedule();
 
         var dto = await _articles.GetDetailBySlugAsync(article.Slug, null, cancellationToken);
         return Result<ArticleDetailDto>.Success(ResolveDetail(dto!));
@@ -186,7 +186,7 @@ public class ArticleService : IArticleService
 
         _articles.Remove(article);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
-        await _deployHook.TriggerAsync(cancellationToken);
+        _debouncer.Schedule();
         return Result.Success();
     }
 
