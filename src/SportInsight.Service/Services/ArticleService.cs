@@ -47,6 +47,16 @@ public class ArticleService : IArticleService
         return ResolvePaged(paged);
     }
 
+    public Task<IReadOnlyList<ArticleListItemDto>> GetFeaturedAsync(
+        string? language,
+        int take,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var clamped = take <= 0 ? 5 : Math.Min(take, 10);
+        return _articles.GetFeaturedAsync(language, clamped, cancellationToken);
+    }
+
     public async Task<Result<ArticleDetailDto>> GetBySlugAsync(
         string slug,
         bool trackView,

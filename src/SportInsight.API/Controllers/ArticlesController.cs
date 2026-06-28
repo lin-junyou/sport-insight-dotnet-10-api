@@ -39,6 +39,13 @@ public class ArticlesController : ApiControllerBase
         return Ok(await _articles.GetPagedAsync(query, ct));
     }
 
+    [HttpGet("featured")]
+    public async Task<IActionResult> GetFeatured(
+        [FromQuery] string? lang,
+        [FromQuery] int take = 5,
+        CancellationToken ct = default
+    ) => Ok(await _articles.GetFeaturedAsync(lang, take, ct));
+
     [HttpGet("search")]
     public async Task<IActionResult> Search(
         [FromQuery] string q,

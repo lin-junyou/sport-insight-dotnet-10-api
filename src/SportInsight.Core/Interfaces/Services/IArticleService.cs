@@ -10,6 +10,11 @@ public interface IArticleService
         ArticleQuery query,
         CancellationToken cancellationToken = default
     );
+    Task<IReadOnlyList<ArticleListItemDto>> GetFeaturedAsync(
+        string? language,
+        int take,
+        CancellationToken cancellationToken = default
+    );
     Task<Result<ArticleDetailDto>> GetBySlugAsync(
         string slug,
         bool trackView,

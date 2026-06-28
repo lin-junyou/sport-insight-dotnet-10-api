@@ -101,6 +101,32 @@ public class ArticleServiceTests
         Assert.True(captured!.IsFeatured);
     }
 
+    [Fact]
+    public async Task GetFeaturedAsync_clamps_take_and_passes_language()
+    {
+        _articles
+            .Setup(a =>
+                a.GetFeaturedAsync(
+                    It.IsAny<string?>(),
+                    It.IsAny<int>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(new List<ArticleListItemDto>());
+
+        await _sut.GetFeaturedAsync("en", 999);
+        _articles.Verify(
+            a => a.GetFeaturedAsync("en", 10, It.IsAny<CancellationToken>()),
+            Times.Once
+        );
+
+        await _sut.GetFeaturedAsync("en", 0);
+        _articles.Verify(
+            a => a.GetFeaturedAsync("en", 5, It.IsAny<CancellationToken>()),
+            Times.Once
+        );
+    }
+
     private static ArticleDetailDto StubDetail() =>
         new(
             Guid.NewGuid(),

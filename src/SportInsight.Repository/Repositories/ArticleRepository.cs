@@ -124,6 +124,45 @@ public class ArticleRepository : Repository<Article>, IArticleRepository
         return new PagedResult<ArticleListItemDto>(items, q.Page, q.PageSize, total);
     }
 
+    public async Task<IReadOnlyList<ArticleListItemDto>> GetFeaturedAsync(
+        string? language,
+        int take,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var query = Set.AsNoTracking()
+            .Where(a => a.IsFeatured && a.Status == ArticleStatus.Published);
+
+        if (!string.IsNullOrWhiteSpace(language))
+            query = query.Where(a => a.Language == language);
+
+        return await query
+            .OrderByDescending(a => a.PublishedAt ?? a.CreatedAt)
+            .Take(take)
+            .Select(a => new ArticleListItemDto(
+                a.Id,
+                a.Title,
+                a.Slug,
+                a.Summary,
+                a.CoverImageUrl,
+                a.Status,
+                a.Category.Name,
+                a.Category.Slug,
+                a.Author.DisplayName,
+                a.ViewCount,
+                a.Likes.Count + a.AnonymousLikeRows.Count,
+                a.Comments.Count(c => c.Status == CommentStatus.Approved),
+                a.ArticleTags.Select(at => new TagDto(at.Tag.Id, at.Tag.Name, at.Tag.Slug))
+                    .ToList(),
+                a.PublishedAt,
+                a.CreatedAt,
+                a.UpdatedAt,
+                a.Language,
+                a.IsFeatured
+            ))
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<ArticleDetailDto?> GetDetailBySlugAsync(
         string slug,
         Guid? currentUserId,

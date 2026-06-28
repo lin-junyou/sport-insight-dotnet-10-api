@@ -28,5 +28,10 @@ public interface IArticleRepository : IRepository<Article>
         Guid? excludeId = null,
         CancellationToken cancellationToken = default
     );
+    Task<IReadOnlyList<ArticleListItemDto>> GetFeaturedAsync(
+        string? language,
+        int take,
+        CancellationToken cancellationToken = default
+    );
     Task IncrementViewCountAsync(Guid id, CancellationToken cancellationToken = default);
 }
