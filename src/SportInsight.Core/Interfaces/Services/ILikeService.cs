@@ -15,6 +15,7 @@ public interface ILikeService
     Task<Result<LikeResult>> AdjustAnonymousAsync(
         Guid articleId,
         bool liked,
+        string clientIp,
         CancellationToken ct = default
     );
 }

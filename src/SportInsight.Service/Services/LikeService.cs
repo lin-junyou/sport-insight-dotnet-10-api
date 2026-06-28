@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using SportInsight.Core.Common;
 using SportInsight.Core.Entities;
 using SportInsight.Core.Enums;
@@ -9,18 +11,24 @@ namespace SportInsight.Service.Services;
 
 public class LikeService : ILikeService
 {
+    // Salt is fixed at build time; raw IPs are never stored.
+    private const string IpSalt = "SportInsight-AnonymousLike-v1";
+
     private readonly IArticleLikeRepository _likes;
     private readonly IArticleRepository _articles;
+    private readonly IAnonymousLikeRepository _anonymousLikes;
     private readonly IUnitOfWork _unitOfWork;
 
     public LikeService(
         IArticleLikeRepository likes,
         IArticleRepository articles,
+        IAnonymousLikeRepository anonymousLikes,
         IUnitOfWork unitOfWork
     )
     {
         _likes = likes;
         _articles = articles;
+        _anonymousLikes = anonymousLikes;
         _unitOfWork = unitOfWork;
     }
 
@@ -64,6 +72,7 @@ public class LikeService : ILikeService
     public async Task<Result<LikeResult>> AdjustAnonymousAsync(
         Guid articleId,
         bool liked,
+        string clientIp,
         CancellationToken ct = default
     )
     {
@@ -74,12 +83,47 @@ public class LikeService : ILikeService
         if (article is null)
             return Result<LikeResult>.NotFound("Article not found.");
 
-        article.AnonymousLikes = Math.Max(0, article.AnonymousLikes + (liked ? 1 : -1));
+        var ipHash = HashIp(clientIp);
+        var existing = await _anonymousLikes.GetAsync(articleId, ipHash, ct);
+
+        if (liked)
+        {
+            if (existing is null)
+            {
+                await _anonymousLikes.AddAsync(
+                    new AnonymousLike
+                    {
+                        Id = Guid.NewGuid(),
+                        ArticleId = articleId,
+                        IpHash = ipHash,
+                    },
+                    ct
+                );
+                article.AnonymousLikes++;
+            }
+            // else: already liked by this IP — no-op
+        }
+        else
+        {
+            if (existing is not null)
+            {
+                _anonymousLikes.Remove(existing);
+                article.AnonymousLikes = Math.Max(0, article.AnonymousLikes - 1);
+            }
+            // else: not liked by this IP — no-op
+        }
+
         await _unitOfWork.SaveChangesAsync(ct);
 
         var memberCount = await _likes.CountForArticleAsync(articleId, ct);
         return Result<LikeResult>.Success(
             new LikeResult(liked, memberCount + article.AnonymousLikes)
         );
+    }
+
+    private static string HashIp(string ip)
+    {
+        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(ip + IpSalt));
+        return Convert.ToHexString(bytes).ToLowerInvariant();
     }
 }

@@ -125,6 +125,31 @@ namespace SportInsight.Repository.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("SportInsight.Core.Entities.AnonymousLike", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ArticleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("IpHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ArticleId", "IpHash")
+                        .IsUnique();
+
+                    b.ToTable("AnonymousLikes");
+                });
+
             modelBuilder.Entity("SportInsight.Core.Entities.ApplicationRole", b =>
                 {
                     b.Property<Guid>("Id")

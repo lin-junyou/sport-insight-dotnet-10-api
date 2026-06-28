@@ -13,12 +13,18 @@ public class LikeServiceTests
 {
     private readonly Mock<IArticleLikeRepository> _likes = new();
     private readonly Mock<IArticleRepository> _articles = new();
+    private readonly Mock<IAnonymousLikeRepository> _anonymousLikes = new();
     private readonly Mock<IUnitOfWork> _uow = new();
     private readonly LikeService _sut;
 
     public LikeServiceTests()
     {
-        _sut = new LikeService(_likes.Object, _articles.Object, _uow.Object);
+        _sut = new LikeService(
+            _likes.Object,
+            _articles.Object,
+            _anonymousLikes.Object,
+            _uow.Object
+        );
     }
 
     [Fact]

@@ -131,7 +131,8 @@ public class ArticlesController : ApiControllerBase
         CancellationToken ct
     )
     {
-        var result = await _likes.AdjustAnonymousAsync(articleId, request.Liked, ct);
+        var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "";
+        var result = await _likes.AdjustAnonymousAsync(articleId, request.Liked, ip, ct);
         return result.Succeeded ? Ok(result.Value) : HandleError(result);
     }
 }

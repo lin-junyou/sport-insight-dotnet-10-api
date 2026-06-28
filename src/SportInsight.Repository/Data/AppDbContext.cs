@@ -16,6 +16,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
     public DbSet<ArticleTag> ArticleTags => Set<ArticleTag>();
     public DbSet<Comment> Comments => Set<Comment>();
     public DbSet<ArticleLike> ArticleLikes => Set<ArticleLike>();
+    public DbSet<AnonymousLike> AnonymousLikes => Set<AnonymousLike>();
     public DbSet<MediaFile> MediaFiles => Set<MediaFile>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<SiteSetting> SiteSettings => Set<SiteSetting>();

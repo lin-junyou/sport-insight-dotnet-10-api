@@ -31,6 +31,7 @@ public static class DependencyInjection
         services.AddScoped<ITagRepository, TagRepository>();
         services.AddScoped<ICommentRepository, CommentRepository>();
         services.AddScoped<IArticleLikeRepository, ArticleLikeRepository>();
+        services.AddScoped<IAnonymousLikeRepository, AnonymousLikeRepository>();
         services.AddScoped<IMediaRepository, MediaRepository>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IStatsRepository, StatsRepository>();

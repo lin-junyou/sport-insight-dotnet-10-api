@@ -266,6 +266,9 @@ builder.Services.AddRateLimiter(options =>
 var app = builder.Build();
 
 // ---- Pipeline ----
+// Resolve real client IP from CF-Connecting-IP (Cloudflare) / X-Forwarded-For before
+// anything else reads Connection.RemoteIpAddress (rate limiter, like dedup, logging).
+app.UseMiddleware<RealClientIpMiddleware>();
 app.UseMiddleware<RequestIdMiddleware>();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseSerilogRequestLogging();
