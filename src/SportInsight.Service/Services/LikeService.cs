@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.EntityFrameworkCore;
 using SportInsight.Core.Common;
 using SportInsight.Core.Entities;
 using SportInsight.Core.Enums;
@@ -86,6 +87,8 @@ public class LikeService : ILikeService
         var ipHash = HashIp(clientIp);
         var existing = await _anonymousLikes.GetAsync(articleId, ipHash, ct);
 
+        bool attemptedInsert = false;
+
         if (liked)
         {
             if (existing is null)
@@ -100,6 +103,7 @@ public class LikeService : ILikeService
                     ct
                 );
                 article.AnonymousLikes++;
+                attemptedInsert = true;
             }
             // else: already liked by this IP — no-op
         }
@@ -113,7 +117,20 @@ public class LikeService : ILikeService
             // else: not liked by this IP — no-op
         }
 
-        await _unitOfWork.SaveChangesAsync(ct);
+        try
+        {
+            await _unitOfWork.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException) when (attemptedInsert)
+        {
+            // Concurrent same-IP insert collided with the unique index — treat as already liked.
+            // Revert the in-memory increment so the returned count is accurate.
+            article.AnonymousLikes--;
+            var currentMemberCount = await _likes.CountForArticleAsync(articleId, ct);
+            return Result<LikeResult>.Success(
+                new LikeResult(true, currentMemberCount + article.AnonymousLikes)
+            );
+        }
 
         var memberCount = await _likes.CountForArticleAsync(articleId, ct);
         return Result<LikeResult>.Success(

@@ -622,6 +622,17 @@ namespace SportInsight.Repository.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SportInsight.Core.Entities.AnonymousLike", b =>
+                {
+                    b.HasOne("SportInsight.Core.Entities.Article", "Article")
+                        .WithMany()
+                        .HasForeignKey("ArticleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Article");
+                });
+
             modelBuilder.Entity("SportInsight.Core.Entities.Article", b =>
                 {
                     b.HasOne("SportInsight.Core.Entities.ApplicationUser", "Author")

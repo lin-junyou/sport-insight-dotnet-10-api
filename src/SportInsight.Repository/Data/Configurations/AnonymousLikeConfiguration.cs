@@ -13,5 +13,11 @@ public class AnonymousLikeConfiguration : IEntityTypeConfiguration<AnonymousLike
         builder.Property(l => l.IpHash).HasMaxLength(64).IsRequired();
 
         builder.HasIndex(l => new { l.ArticleId, l.IpHash }).IsUnique();
+
+        builder
+            .HasOne(l => l.Article)
+            .WithMany()
+            .HasForeignKey(l => l.ArticleId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

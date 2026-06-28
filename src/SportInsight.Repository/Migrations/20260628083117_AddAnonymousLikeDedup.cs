@@ -23,6 +23,12 @@ namespace SportInsight.Repository.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_AnonymousLikes", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_AnonymousLikes_Articles_ArticleId",
+                        column: x => x.ArticleId,
+                        principalTable: "Articles",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateIndex(
