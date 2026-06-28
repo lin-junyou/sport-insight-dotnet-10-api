@@ -72,7 +72,12 @@ public class ArticleService : IArticleService
         if (article is null)
             return Result<ArticleDetailDto>.NotFound("Article not found.");
 
-        var dto = await _articles.GetDetailBySlugAsync(article.Slug, null, cancellationToken);
+        var dto = await _articles.GetDetailBySlugAsync(
+            article.Slug,
+            null,
+            cancellationToken,
+            publishedSiblingsOnly: false
+        );
         return dto is null
             ? Result<ArticleDetailDto>.NotFound("Article not found.")
             : Result<ArticleDetailDto>.Success(ResolveDetail(dto));
@@ -99,9 +104,16 @@ public class ArticleService : IArticleService
             cancellationToken
         );
 
+        var newId = Guid.NewGuid();
+        var translationGroupId = await ResolveTranslationGroupAsync(
+            request.TranslationOfArticleId,
+            newId,
+            cancellationToken
+        );
+
         var article = new Article
         {
-            Id = Guid.NewGuid(),
+            Id = newId,
             Title = request.Title.Trim(),
             Slug = slug,
             Summary = request.Summary,
@@ -112,6 +124,7 @@ public class ArticleService : IArticleService
             AuthorId = authorId,
             Language = request.Language,
             PublishedAt = request.Status == ArticleStatus.Published ? DateTime.UtcNow : null,
+            TranslationGroupId = translationGroupId,
         };
 
         foreach (var tag in tags)
@@ -154,6 +167,22 @@ public class ArticleService : IArticleService
         article.CoverImageUrl = _urls.Normalize(request.CoverImageUrl);
         article.CategoryId = request.CategoryId;
         article.Language = request.Language;
+
+        // Translation-group linking:
+        // - Providing a TranslationOfArticleId links (or re-links) this article to that group.
+        // - Omitting it (null) unlinks this article from any existing group.
+        if (request.TranslationOfArticleId.HasValue)
+        {
+            article.TranslationGroupId = await ResolveTranslationGroupAsync(
+                request.TranslationOfArticleId,
+                article.Id,
+                cancellationToken
+            );
+        }
+        else
+        {
+            article.TranslationGroupId = null;
+        }
 
         if (request.Status == ArticleStatus.Published && article.PublishedAt is null)
             article.PublishedAt = DateTime.UtcNow;
@@ -209,6 +238,45 @@ public class ArticleService : IArticleService
             paged.PageSize,
             paged.TotalCount
         );
+
+    /// <summary>
+    /// Resolves (or creates) a translation group for the given target article.
+    /// <para>
+    /// • If <paramref name="translationOfArticleId"/> is null, returns null (no group).<br/>
+    /// • If the target article already belongs to a group, returns that group's id.<br/>
+    /// • Otherwise mints a new Guid, assigns it to the target article (persisted immediately),
+    ///   and returns it.<br/>
+    /// • Self-references (target == current article) are silently ignored → returns null.
+    /// </para>
+    /// </summary>
+    private async Task<Guid?> ResolveTranslationGroupAsync(
+        Guid? translationOfArticleId,
+        Guid? currentArticleId,
+        CancellationToken cancellationToken
+    )
+    {
+        if (translationOfArticleId is null)
+            return null;
+
+        // Ignore self-reference
+        if (translationOfArticleId == currentArticleId)
+            return null;
+
+        var target = await _articles.GetByIdAsync(translationOfArticleId.Value, cancellationToken);
+        if (target is null)
+            return null;
+
+        if (target.TranslationGroupId.HasValue)
+            return target.TranslationGroupId;
+
+        // Mint a new group and assign it to the target article as well
+        var groupId = Guid.NewGuid();
+        target.TranslationGroupId = groupId;
+        _articles.Update(target);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return groupId;
+    }
 
     private async Task<string> GenerateUniqueSlugAsync(
         string title,

@@ -18,7 +18,8 @@ public interface IArticleRepository : IRepository<Article>
     Task<ArticleDetailDto?> GetDetailBySlugAsync(
         string slug,
         Guid? currentUserId,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken = default,
+        bool publishedSiblingsOnly = true
     );
     Task<Article?> GetWithTagsAsync(Guid id, CancellationToken cancellationToken = default);
     Task<bool> SlugExistsAsync(

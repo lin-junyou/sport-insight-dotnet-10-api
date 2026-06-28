@@ -19,6 +19,7 @@ public class ArticleConfiguration : IEntityTypeConfiguration<Article>
         builder.HasIndex(a => new { a.Slug, a.Language }).IsUnique();
         builder.HasIndex(a => a.Status);
         builder.HasIndex(a => a.PublishedAt);
+        builder.HasIndex(a => a.TranslationGroupId);
 
         builder
             .HasOne(a => a.Category)

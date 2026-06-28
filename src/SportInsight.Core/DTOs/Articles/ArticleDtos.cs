@@ -22,6 +22,8 @@ public record ArticleListItemDto(
     string Language
 );
 
+public record ArticleTranslationDto(string Language, string Slug, string Title);
+
 public record ArticleDetailDto(
     Guid Id,
     string Title,
@@ -44,7 +46,9 @@ public record ArticleDetailDto(
     DateTime? PublishedAt,
     DateTime CreatedAt,
     DateTime UpdatedAt,
-    string Language
+    string Language,
+    Guid? TranslationGroupId,
+    IReadOnlyList<ArticleTranslationDto> Translations
 );
 
 public record TagDto(Guid Id, string Name, string Slug);
@@ -57,7 +61,8 @@ public record CreateArticleRequest(
     Guid CategoryId,
     IReadOnlyList<string> Tags,
     ArticleStatus Status,
-    string Language
+    string Language,
+    Guid? TranslationOfArticleId = null
 );
 
 public record UpdateArticleRequest(
@@ -68,7 +73,8 @@ public record UpdateArticleRequest(
     Guid CategoryId,
     IReadOnlyList<string> Tags,
     ArticleStatus Status,
-    string Language
+    string Language,
+    Guid? TranslationOfArticleId = null
 );
 
 public enum ArticleSort

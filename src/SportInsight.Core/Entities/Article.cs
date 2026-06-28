@@ -24,6 +24,12 @@ public class Article
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
+    /// <summary>
+    /// Shared identifier linking all language versions of the same article.
+    /// Null means this article is not part of any translation group.
+    /// </summary>
+    public Guid? TranslationGroupId { get; set; }
+
     public ICollection<ArticleTag> ArticleTags { get; set; } = new List<ArticleTag>();
     public ICollection<Comment> Comments { get; set; } = new List<Comment>();
     public ICollection<ArticleLike> Likes { get; set; } = new List<ArticleLike>();

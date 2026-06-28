@@ -304,6 +304,9 @@ namespace SportInsight.Repository.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");
 
+                    b.Property<Guid?>("TranslationGroupId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -319,6 +322,8 @@ namespace SportInsight.Repository.Migrations
                     b.HasIndex("PublishedAt");
 
                     b.HasIndex("Status");
+
+                    b.HasIndex("TranslationGroupId");
 
                     b.HasIndex("Slug", "Language")
                         .IsUnique();

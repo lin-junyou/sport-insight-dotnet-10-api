@@ -126,7 +126,8 @@ public class ArticleRepository : Repository<Article>, IArticleRepository
     public async Task<ArticleDetailDto?> GetDetailBySlugAsync(
         string slug,
         Guid? currentUserId,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken = default,
+        bool publishedSiblingsOnly = true
     )
     {
         var uid = currentUserId ?? Guid.Empty;
@@ -156,7 +157,16 @@ public class ArticleRepository : Repository<Article>, IArticleRepository
                 a.PublishedAt,
                 a.CreatedAt,
                 a.UpdatedAt,
-                a.Language
+                a.Language,
+                a.TranslationGroupId,
+                Db.Articles.Where(x =>
+                        x.TranslationGroupId != null
+                        && x.TranslationGroupId == a.TranslationGroupId
+                        && x.Id != a.Id
+                        && (!publishedSiblingsOnly || x.Status == ArticleStatus.Published)
+                    )
+                    .Select(x => new ArticleTranslationDto(x.Language, x.Slug, x.Title))
+                    .ToList()
             ))
             .FirstOrDefaultAsync(cancellationToken);
     }
