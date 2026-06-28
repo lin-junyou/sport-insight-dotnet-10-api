@@ -68,28 +68,33 @@ public class TagRepository : Repository<Tag>, ITagRepository
         CancellationToken cancellationToken = default
     )
     {
+        // De-dupe the incoming names case-insensitively (keep first spelling).
         var cleaned = names
             .Where(n => !string.IsNullOrWhiteSpace(n))
             .Select(n => n.Trim())
-            .GroupBy(n => Slug.Generate(n))
-            .Select(g => (Slug: g.Key, Name: g.First()))
+            .GroupBy(n => n.ToLowerInvariant())
+            .Select(g => g.First())
             .ToList();
 
         if (cleaned.Count == 0)
             return Array.Empty<Tag>();
 
-        var slugs = cleaned.Select(c => c.Slug).ToList();
-        var existing = await Set.Where(t => t.Language == language && slugs.Contains(t.Slug))
+        // Match existing tags by NAME (case-insensitive, per language) rather than by
+        // generated slug — a hand-picked slug must not spawn a duplicate of the same name.
+        var lowered = cleaned.Select(n => n.ToLowerInvariant()).ToList();
+        var existing = await Set.Where(t =>
+                t.Language == language && lowered.Contains(t.Name.ToLower())
+            )
             .ToListAsync(cancellationToken);
-        var existingSlugs = existing.Select(t => t.Slug).ToHashSet();
+        var existingNames = existing.Select(t => t.Name.ToLowerInvariant()).ToHashSet();
 
         var toCreate = cleaned
-            .Where(c => !existingSlugs.Contains(c.Slug))
-            .Select(c => new Tag
+            .Where(name => !existingNames.Contains(name.ToLowerInvariant()))
+            .Select(name => new Tag
             {
                 Id = Guid.NewGuid(),
-                Name = c.Name,
-                Slug = c.Slug,
+                Name = name,
+                Slug = Slug.Generate(name),
                 Language = language,
             })
             .ToList();
