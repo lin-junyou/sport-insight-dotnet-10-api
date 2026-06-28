@@ -22,6 +22,9 @@ public static class DependencyInjection
         services.Configure<TurnstileOptions>(
             configuration.GetSection(TurnstileOptions.SectionName)
         );
+        services.Configure<AnonymousLikeOptions>(
+            configuration.GetSection(AnonymousLikeOptions.SectionName)
+        );
         services.AddHttpClient<ITurnstileService, TurnstileService>(c =>
             c.BaseAddress = new Uri("https://challenges.cloudflare.com/")
         );

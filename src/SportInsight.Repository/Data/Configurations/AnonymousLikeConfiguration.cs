@@ -16,7 +16,7 @@ public class AnonymousLikeConfiguration : IEntityTypeConfiguration<AnonymousLike
 
         builder
             .HasOne(l => l.Article)
-            .WithMany()
+            .WithMany(a => a.AnonymousLikeRows)
             .HasForeignKey(l => l.ArticleId)
             .OnDelete(DeleteBehavior.Cascade);
     }

@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using SportInsight.Core.Common;
 using SportInsight.Core.Entities;
 using SportInsight.Core.Enums;
@@ -12,25 +13,25 @@ namespace SportInsight.Service.Services;
 
 public class LikeService : ILikeService
 {
-    // Salt is fixed at build time; raw IPs are never stored.
-    private const string IpSalt = "SportInsight-AnonymousLike-v1";
-
     private readonly IArticleLikeRepository _likes;
     private readonly IArticleRepository _articles;
     private readonly IAnonymousLikeRepository _anonymousLikes;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly string _pepper;
 
     public LikeService(
         IArticleLikeRepository likes,
         IArticleRepository articles,
         IAnonymousLikeRepository anonymousLikes,
-        IUnitOfWork unitOfWork
+        IUnitOfWork unitOfWork,
+        IOptions<AnonymousLikeOptions> options
     )
     {
         _likes = likes;
         _articles = articles;
         _anonymousLikes = anonymousLikes;
         _unitOfWork = unitOfWork;
+        _pepper = options.Value.Pepper;
     }
 
     public async Task<Result<LikeResult>> ToggleAsync(
@@ -80,10 +81,6 @@ public class LikeService : ILikeService
         if (await _articles.GetStatusAsync(articleId, ct) != ArticleStatus.Published)
             return Result<LikeResult>.NotFound("Article not found.");
 
-        var article = await _articles.GetByIdAsync(articleId, ct);
-        if (article is null)
-            return Result<LikeResult>.NotFound("Article not found.");
-
         var ipHash = HashIp(clientIp);
         var existing = await _anonymousLikes.GetAsync(articleId, ipHash, ct);
 
@@ -102,7 +99,6 @@ public class LikeService : ILikeService
                     },
                     ct
                 );
-                article.AnonymousLikes++;
                 attemptedInsert = true;
             }
             // else: already liked by this IP — no-op
@@ -112,7 +108,6 @@ public class LikeService : ILikeService
             if (existing is not null)
             {
                 _anonymousLikes.Remove(existing);
-                article.AnonymousLikes = Math.Max(0, article.AnonymousLikes - 1);
             }
             // else: not liked by this IP — no-op
         }
@@ -124,23 +119,25 @@ public class LikeService : ILikeService
         catch (DbUpdateException) when (attemptedInsert)
         {
             // Concurrent same-IP insert collided with the unique index — treat as already liked.
-            // Revert the in-memory increment so the returned count is accurate.
-            article.AnonymousLikes--;
+            // Count rows directly so the returned total is accurate without stale in-memory state.
+            var currentAnonCount = await _anonymousLikes.CountForArticleAsync(articleId, ct);
             var currentMemberCount = await _likes.CountForArticleAsync(articleId, ct);
             return Result<LikeResult>.Success(
-                new LikeResult(true, currentMemberCount + article.AnonymousLikes)
+                new LikeResult(true, currentMemberCount + currentAnonCount)
             );
         }
 
+        // Use a row count instead of a denormalized counter so concurrent likes from
+        // different IPs are never lost: each IP's row is independently protected by the
+        // unique index, and the count is always derived from the actual persisted rows.
+        var anonCount = await _anonymousLikes.CountForArticleAsync(articleId, ct);
         var memberCount = await _likes.CountForArticleAsync(articleId, ct);
-        return Result<LikeResult>.Success(
-            new LikeResult(liked, memberCount + article.AnonymousLikes)
-        );
+        return Result<LikeResult>.Success(new LikeResult(liked, memberCount + anonCount));
     }
 
-    private static string HashIp(string ip)
+    private string HashIp(string ip)
     {
-        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(ip + IpSalt));
+        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(ip + _pepper));
         return Convert.ToHexString(bytes).ToLowerInvariant();
     }
 }

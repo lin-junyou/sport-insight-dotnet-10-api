@@ -28,4 +28,5 @@ public class Article
     public ICollection<ArticleTag> ArticleTags { get; set; } = new List<ArticleTag>();
     public ICollection<Comment> Comments { get; set; } = new List<Comment>();
     public ICollection<ArticleLike> Likes { get; set; } = new List<ArticleLike>();
+    public ICollection<AnonymousLike> AnonymousLikeRows { get; set; } = new List<AnonymousLike>();
 }

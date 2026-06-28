@@ -9,4 +9,6 @@ public interface IAnonymousLikeRepository : IRepository<AnonymousLike>
         string ipHash,
         CancellationToken cancellationToken = default
     );
+
+    Task<int> CountForArticleAsync(Guid articleId, CancellationToken cancellationToken = default);
 }

@@ -15,6 +15,9 @@ public class TurnstileService(HttpClient http, IOptions<TurnstileOptions> option
         CancellationToken ct = default
     )
     {
+        if (string.IsNullOrWhiteSpace(token))
+            return false;
+
         if (string.IsNullOrWhiteSpace(_opts.SecretKey))
             return false;
 

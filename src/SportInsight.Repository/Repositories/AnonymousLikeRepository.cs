@@ -19,4 +19,9 @@ public class AnonymousLikeRepository : Repository<AnonymousLike>, IAnonymousLike
             l => l.ArticleId == articleId && l.IpHash == ipHash,
             cancellationToken
         );
+
+    public async Task<int> CountForArticleAsync(
+        Guid articleId,
+        CancellationToken cancellationToken = default
+    ) => await Set.CountAsync(l => l.ArticleId == articleId, cancellationToken);
 }

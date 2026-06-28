@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Moq;
 using SportInsight.Core.Common;
 using SportInsight.Core.Entities;
@@ -24,7 +25,8 @@ public class LikeServiceTests
             _likes.Object,
             _articles.Object,
             _anonymousLikes.Object,
-            _uow.Object
+            _uow.Object,
+            Options.Create(new AnonymousLikeOptions())
         );
     }
 
@@ -141,17 +143,16 @@ public class LikeServiceTests
     public async Task AdjustAnonymousAsync_liked_true_when_not_yet_liked_inserts_and_increments()
     {
         var articleId = Guid.NewGuid();
-        var article = new Article { Id = articleId, AnonymousLikes = 0 };
 
         _articles
             .Setup(r => r.GetStatusAsync(articleId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ArticleStatus.Published);
-        _articles
-            .Setup(r => r.GetByIdAsync(articleId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(article);
         _anonymousLikes
             .Setup(r => r.GetAsync(articleId, It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((AnonymousLike?)null);
+        _anonymousLikes
+            .Setup(r => r.CountForArticleAsync(articleId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(1); // 1 row after insert
         _likes
             .Setup(r => r.CountForArticleAsync(articleId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(2);
@@ -177,17 +178,16 @@ public class LikeServiceTests
             ArticleId = articleId,
             IpHash = "somehash",
         };
-        var article = new Article { Id = articleId, AnonymousLikes = 1 };
 
         _articles
             .Setup(r => r.GetStatusAsync(articleId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ArticleStatus.Published);
-        _articles
-            .Setup(r => r.GetByIdAsync(articleId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(article);
         _anonymousLikes
             .Setup(r => r.GetAsync(articleId, It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(existingLike);
+        _anonymousLikes
+            .Setup(r => r.CountForArticleAsync(articleId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(1); // unchanged
         _likes
             .Setup(r => r.CountForArticleAsync(articleId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(0);
@@ -213,17 +213,16 @@ public class LikeServiceTests
             ArticleId = articleId,
             IpHash = "somehash",
         };
-        var article = new Article { Id = articleId, AnonymousLikes = 3 };
 
         _articles
             .Setup(r => r.GetStatusAsync(articleId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ArticleStatus.Published);
-        _articles
-            .Setup(r => r.GetByIdAsync(articleId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(article);
         _anonymousLikes
             .Setup(r => r.GetAsync(articleId, It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(existingLike);
+        _anonymousLikes
+            .Setup(r => r.CountForArticleAsync(articleId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(2); // 2 rows remaining after delete
         _likes
             .Setup(r => r.CountForArticleAsync(articleId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(2);
@@ -232,7 +231,7 @@ public class LikeServiceTests
 
         Assert.True(result.Succeeded);
         Assert.False(result.Value!.Liked);
-        Assert.Equal(4, result.Value.LikeCount); // 2 member + 2 anonymous (3-1=2)
+        Assert.Equal(4, result.Value.LikeCount); // 2 member + 2 anonymous
         _anonymousLikes.Verify(r => r.Remove(existingLike), Times.Once);
         _anonymousLikes.Verify(
             r => r.AddAsync(It.IsAny<AnonymousLike>(), It.IsAny<CancellationToken>()),
@@ -244,17 +243,16 @@ public class LikeServiceTests
     public async Task AdjustAnonymousAsync_liked_false_when_not_liked_is_noop()
     {
         var articleId = Guid.NewGuid();
-        var article = new Article { Id = articleId, AnonymousLikes = 2 };
 
         _articles
             .Setup(r => r.GetStatusAsync(articleId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ArticleStatus.Published);
-        _articles
-            .Setup(r => r.GetByIdAsync(articleId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(article);
         _anonymousLikes
             .Setup(r => r.GetAsync(articleId, It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((AnonymousLike?)null);
+        _anonymousLikes
+            .Setup(r => r.CountForArticleAsync(articleId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(2); // unchanged
         _likes
             .Setup(r => r.CountForArticleAsync(articleId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(1);
@@ -270,17 +268,16 @@ public class LikeServiceTests
     public async Task AdjustAnonymousAsync_different_ips_each_add_one_row()
     {
         var articleId = Guid.NewGuid();
-        var article = new Article { Id = articleId, AnonymousLikes = 0 };
 
         _articles
             .Setup(r => r.GetStatusAsync(articleId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ArticleStatus.Published);
-        _articles
-            .Setup(r => r.GetByIdAsync(articleId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(article);
         _anonymousLikes
             .Setup(r => r.GetAsync(articleId, It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((AnonymousLike?)null); // neither IP has liked
+        _anonymousLikes
+            .Setup(r => r.CountForArticleAsync(articleId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(0);
         _likes
             .Setup(r => r.CountForArticleAsync(articleId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(0);
@@ -298,17 +295,16 @@ public class LikeServiceTests
     public async Task AdjustAnonymousAsync_concurrent_insert_collision_returns_success_not_exception()
     {
         var articleId = Guid.NewGuid();
-        var article = new Article { Id = articleId, AnonymousLikes = 5 };
 
         _articles
             .Setup(r => r.GetStatusAsync(articleId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ArticleStatus.Published);
-        _articles
-            .Setup(r => r.GetByIdAsync(articleId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(article);
         _anonymousLikes
             .Setup(r => r.GetAsync(articleId, It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((AnonymousLike?)null); // appears unliked at check time
+        _anonymousLikes
+            .Setup(r => r.CountForArticleAsync(articleId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(5); // row count after the race (the other request's insert already won)
         _likes
             .Setup(r => r.CountForArticleAsync(articleId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(3);
@@ -320,7 +316,7 @@ public class LikeServiceTests
         // Must succeed (no 500) and treat as already liked
         Assert.True(result.Succeeded);
         Assert.True(result.Value!.Liked);
-        // article.AnonymousLikes was incremented to 6 then reverted to 5; member count = 3
+        // 3 member + 5 anonymous (row count — no stale in-memory counter)
         Assert.Equal(8, result.Value.LikeCount);
     }
 }
