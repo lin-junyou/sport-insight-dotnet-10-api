@@ -20,6 +20,7 @@ public class Article
     public ApplicationUser Author { get; set; } = null!;
 
     public int ViewCount { get; set; }
+    public int AnonymousLikes { get; set; }
     public DateTime? PublishedAt { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

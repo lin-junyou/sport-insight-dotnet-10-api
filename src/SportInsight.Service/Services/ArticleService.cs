@@ -6,6 +6,7 @@ using SportInsight.Core.Enums;
 using SportInsight.Core.Interfaces;
 using SportInsight.Core.Interfaces.Repositories;
 using SportInsight.Core.Interfaces.Services;
+using SportInsight.Service.Deploy;
 
 namespace SportInsight.Service.Services;
 
@@ -16,13 +17,15 @@ public class ArticleService : IArticleService
     private readonly ITagRepository _tags;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMediaUrlResolver _urls;
+    private readonly IDeployHookService _deployHook;
 
     public ArticleService(
         IArticleRepository articles,
         ICategoryRepository categories,
         ITagRepository tags,
         IUnitOfWork unitOfWork,
-        IMediaUrlResolver urls
+        IMediaUrlResolver urls,
+        IDeployHookService deployHook
     )
     {
         _articles = articles;
@@ -30,6 +33,7 @@ public class ArticleService : IArticleService
         _tags = tags;
         _unitOfWork = unitOfWork;
         _urls = urls;
+        _deployHook = deployHook;
     }
 
     public async Task<PagedResult<ArticleListItemDto>> GetPagedAsync(
@@ -116,6 +120,9 @@ public class ArticleService : IArticleService
         await _articles.AddAsync(article, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
+        if (article.Status == ArticleStatus.Published)
+            await _deployHook.TriggerAsync(cancellationToken);
+
         var dto = await _articles.GetDetailBySlugAsync(slug, null, cancellationToken);
         return Result<ArticleDetailDto>.Success(ResolveDetail(dto!));
     }
@@ -164,6 +171,9 @@ public class ArticleService : IArticleService
         _articles.Update(article);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
+        if (article.Status == ArticleStatus.Published)
+            await _deployHook.TriggerAsync(cancellationToken);
+
         var dto = await _articles.GetDetailBySlugAsync(article.Slug, null, cancellationToken);
         return Result<ArticleDetailDto>.Success(ResolveDetail(dto!));
     }
@@ -176,6 +186,7 @@ public class ArticleService : IArticleService
 
         _articles.Remove(article);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _deployHook.TriggerAsync(cancellationToken);
         return Result.Success();
     }
 

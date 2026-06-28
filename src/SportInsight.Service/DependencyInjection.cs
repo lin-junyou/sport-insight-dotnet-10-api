@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SportInsight.Core.Interfaces;
 using SportInsight.Core.Interfaces.Services;
 using SportInsight.Service.Auth;
+using SportInsight.Service.Deploy;
 using SportInsight.Service.Media;
 using SportInsight.Service.Services;
 using SportInsight.Service.Turnstile;
@@ -24,6 +25,11 @@ public static class DependencyInjection
         services.AddHttpClient<ITurnstileService, TurnstileService>(c =>
             c.BaseAddress = new Uri("https://challenges.cloudflare.com/")
         );
+
+        services.Configure<DeployHookOptions>(
+            configuration.GetSection(DeployHookOptions.SectionName)
+        );
+        services.AddHttpClient<IDeployHookService, DeployHookService>();
 
         services.AddScoped<IMediaUrlResolver, MediaUrlResolver>();
         services.AddScoped<ITokenService, TokenService>();

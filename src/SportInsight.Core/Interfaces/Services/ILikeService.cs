@@ -11,4 +11,10 @@ public interface ILikeService
         Guid userId,
         CancellationToken cancellationToken = default
     );
+
+    Task<Result<LikeResult>> AdjustAnonymousAsync(
+        Guid articleId,
+        bool liked,
+        CancellationToken ct = default
+    );
 }

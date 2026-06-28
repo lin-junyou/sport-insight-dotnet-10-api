@@ -117,4 +117,18 @@ public class ArticlesController : ApiControllerBase
         var result = await _likes.ToggleAsync(articleId, id, ct);
         return result.Succeeded ? Ok(result.Value) : HandleError(result);
     }
+
+    public record GuestLikeRequest(bool Liked);
+
+    [AllowAnonymous]
+    [HttpPost("{articleId:guid}/like/guest")]
+    public async Task<IActionResult> GuestLike(
+        Guid articleId,
+        GuestLikeRequest request,
+        CancellationToken ct
+    )
+    {
+        var result = await _likes.AdjustAnonymousAsync(articleId, request.Liked, ct);
+        return result.Succeeded ? Ok(result.Value) : HandleError(result);
+    }
 }

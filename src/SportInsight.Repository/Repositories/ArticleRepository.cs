@@ -109,7 +109,7 @@ public class ArticleRepository : Repository<Article>, IArticleRepository
                 a.Category.Slug,
                 a.Author.DisplayName,
                 a.ViewCount,
-                a.Likes.Count,
+                a.Likes.Count + a.AnonymousLikes,
                 a.Comments.Count(c => c.Status == CommentStatus.Approved),
                 a.ArticleTags.Select(at => new TagDto(at.Tag.Id, at.Tag.Name, at.Tag.Slug))
                     .ToList(),
@@ -148,7 +148,7 @@ public class ArticleRepository : Repository<Article>, IArticleRepository
                 a.Author.DisplayName,
                 a.Author.AvatarUrl,
                 a.ViewCount,
-                a.Likes.Count,
+                a.Likes.Count + a.AnonymousLikes,
                 a.Comments.Count(c => c.Status == CommentStatus.Approved),
                 currentUserId != null && a.Likes.Any(l => l.UserId == uid),
                 a.ArticleTags.Select(at => new TagDto(at.Tag.Id, at.Tag.Name, at.Tag.Slug))
