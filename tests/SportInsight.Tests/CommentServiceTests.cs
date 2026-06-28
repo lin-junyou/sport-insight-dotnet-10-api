@@ -141,4 +141,119 @@ public class CommentServiceTests
             Times.Never
         );
     }
+
+    [Fact]
+    public async Task CreateGuestAsync_parent_not_found_returns_validation()
+    {
+        var articleId = Guid.NewGuid();
+        var parentId = Guid.NewGuid();
+        _articles
+            .Setup(r => r.GetStatusAsync(articleId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ArticleStatus.Published);
+        _turnstile
+            .Setup(t =>
+                t.VerifyAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<string?>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(true);
+        _comments
+            .Setup(r => r.GetByIdAsync(parentId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Comment?)null);
+
+        var request = new GuestCommentRequest("Reply", parentId, "Jane", "token");
+        var result = await _sut.CreateGuestAsync(articleId, request, "1.2.3.4");
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(ErrorType.Validation, result.ErrorType);
+        _comments.Verify(
+            r => r.AddAsync(It.IsAny<Comment>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
+
+    [Fact]
+    public async Task CreateGuestAsync_parent_belongs_to_different_article_returns_validation()
+    {
+        var articleId = Guid.NewGuid();
+        var parentId = Guid.NewGuid();
+        var otherArticleId = Guid.NewGuid();
+        _articles
+            .Setup(r => r.GetStatusAsync(articleId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ArticleStatus.Published);
+        _turnstile
+            .Setup(t =>
+                t.VerifyAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<string?>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(true);
+        _comments
+            .Setup(r => r.GetByIdAsync(parentId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+                new Comment
+                {
+                    Id = parentId,
+                    ArticleId = otherArticleId,
+                    Content = "other",
+                }
+            );
+
+        var request = new GuestCommentRequest("Reply", parentId, "Jane", "token");
+        var result = await _sut.CreateGuestAsync(articleId, request, "1.2.3.4");
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(ErrorType.Validation, result.ErrorType);
+        _comments.Verify(
+            r => r.AddAsync(It.IsAny<Comment>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
+
+    [Fact]
+    public async Task CreateGuestAsync_valid_parent_same_article_creates_comment()
+    {
+        var articleId = Guid.NewGuid();
+        var parentId = Guid.NewGuid();
+        _articles
+            .Setup(r => r.GetStatusAsync(articleId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ArticleStatus.Published);
+        _turnstile
+            .Setup(t =>
+                t.VerifyAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<string?>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(true);
+        _comments
+            .Setup(r => r.GetByIdAsync(parentId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+                new Comment
+                {
+                    Id = parentId,
+                    ArticleId = articleId,
+                    Content = "parent",
+                }
+            );
+
+        var request = new GuestCommentRequest("Reply", parentId, "Jane", "token");
+        var result = await _sut.CreateGuestAsync(articleId, request, "1.2.3.4");
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(parentId, result.Value!.ParentCommentId);
+        _comments.Verify(
+            r =>
+                r.AddAsync(
+                    It.Is<Comment>(c => c.ParentCommentId == parentId),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
+    }
 }

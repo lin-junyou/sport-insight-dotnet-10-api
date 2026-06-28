@@ -76,12 +76,25 @@ public class AuthService : IAuthService
     )
     {
         var user = await _userManager.FindByEmailAsync(request.Email);
-        if (user is null || !await _userManager.CheckPasswordAsync(user, request.Password))
+        if (user is null)
             return Result<AuthResponse>.Failure(
                 ErrorType.Unauthorized,
                 "Invalid email or password."
             );
 
+        if (await _userManager.IsLockedOutAsync(user))
+            return Result<AuthResponse>.Forbidden("帳號暫時鎖定，請稍後再試。");
+
+        if (!await _userManager.CheckPasswordAsync(user, request.Password))
+        {
+            await _userManager.AccessFailedAsync(user);
+            return Result<AuthResponse>.Failure(
+                ErrorType.Unauthorized,
+                "Invalid email or password."
+            );
+        }
+
+        await _userManager.ResetAccessFailedCountAsync(user);
         var response = await BuildAuthResponseAsync(user, cancellationToken);
         return Result<AuthResponse>.Success(response);
     }

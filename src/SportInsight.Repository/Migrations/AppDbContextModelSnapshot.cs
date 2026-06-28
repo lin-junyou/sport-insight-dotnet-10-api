@@ -261,9 +261,6 @@ namespace SportInsight.Repository.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<int>("AnonymousLikes")
-                        .HasColumnType("integer");
-
                     b.Property<Guid>("AuthorId")
                         .HasColumnType("uuid");
 
@@ -625,7 +622,7 @@ namespace SportInsight.Repository.Migrations
             modelBuilder.Entity("SportInsight.Core.Entities.AnonymousLike", b =>
                 {
                     b.HasOne("SportInsight.Core.Entities.Article", "Article")
-                        .WithMany()
+                        .WithMany("AnonymousLikeRows")
                         .HasForeignKey("ArticleId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -748,6 +745,8 @@ namespace SportInsight.Repository.Migrations
 
             modelBuilder.Entity("SportInsight.Core.Entities.Article", b =>
                 {
+                    b.Navigation("AnonymousLikeRows");
+
                     b.Navigation("ArticleTags");
 
                     b.Navigation("Comments");

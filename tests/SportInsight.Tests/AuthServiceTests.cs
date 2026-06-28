@@ -67,4 +67,50 @@ public class AuthServiceTests
             Times.Never
         );
     }
+
+    [Fact]
+    public async Task LoginAsync_returns_unauthorized_when_user_not_found()
+    {
+        _userManager
+            .Setup(m => m.FindByEmailAsync("nobody@example.com"))
+            .ReturnsAsync((ApplicationUser?)null);
+
+        var result = await _sut.LoginAsync(new LoginRequest("nobody@example.com", "pass"));
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(ErrorType.Unauthorized, result.ErrorType);
+    }
+
+    [Fact]
+    public async Task LoginAsync_returns_forbidden_when_account_is_locked_out()
+    {
+        var user = new ApplicationUser { Id = Guid.NewGuid(), Email = "user@example.com" };
+        _userManager.Setup(m => m.FindByEmailAsync(user.Email)).ReturnsAsync(user);
+        _userManager.Setup(m => m.IsLockedOutAsync(user)).ReturnsAsync(true);
+
+        var result = await _sut.LoginAsync(new LoginRequest(user.Email!, "wrong"));
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(ErrorType.Forbidden, result.ErrorType);
+        _userManager.Verify(
+            m => m.CheckPasswordAsync(It.IsAny<ApplicationUser>(), It.IsAny<string>()),
+            Times.Never
+        );
+    }
+
+    [Fact]
+    public async Task LoginAsync_increments_access_failed_count_on_wrong_password()
+    {
+        var user = new ApplicationUser { Id = Guid.NewGuid(), Email = "user@example.com" };
+        _userManager.Setup(m => m.FindByEmailAsync(user.Email)).ReturnsAsync(user);
+        _userManager.Setup(m => m.IsLockedOutAsync(user)).ReturnsAsync(false);
+        _userManager.Setup(m => m.CheckPasswordAsync(user, "wrong")).ReturnsAsync(false);
+        _userManager.Setup(m => m.AccessFailedAsync(user)).ReturnsAsync(IdentityResult.Success);
+
+        var result = await _sut.LoginAsync(new LoginRequest(user.Email!, "wrong"));
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(ErrorType.Unauthorized, result.ErrorType);
+        _userManager.Verify(m => m.AccessFailedAsync(user), Times.Once);
+    }
 }

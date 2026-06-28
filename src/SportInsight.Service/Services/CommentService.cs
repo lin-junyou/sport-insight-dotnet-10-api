@@ -63,6 +63,16 @@ public class CommentService : ICommentService
         if (user is null)
             return Result<CommentDto>.Failure(ErrorType.Unauthorized, "User not found.");
 
+        if (request.ParentCommentId.HasValue)
+        {
+            var parent = await _comments.GetByIdAsync(
+                request.ParentCommentId.Value,
+                cancellationToken
+            );
+            if (parent is null || parent.ArticleId != articleId)
+                return Result<CommentDto>.Validation("找不到要回覆的留言。");
+        }
+
         var comment = new Comment
         {
             Id = Guid.NewGuid(),
@@ -150,6 +160,16 @@ public class CommentService : ICommentService
 
         if (!await _turnstile.VerifyAsync(request.TurnstileToken, remoteIp, cancellationToken))
             return Result<CommentDto>.Validation("人機驗證失敗，請重試。");
+
+        if (request.ParentCommentId.HasValue)
+        {
+            var parent = await _comments.GetByIdAsync(
+                request.ParentCommentId.Value,
+                cancellationToken
+            );
+            if (parent is null || parent.ArticleId != articleId)
+                return Result<CommentDto>.Validation("找不到要回覆的留言。");
+        }
 
         var comment = new Comment
         {
