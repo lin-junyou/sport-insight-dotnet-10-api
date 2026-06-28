@@ -30,6 +30,9 @@ public class Article
     /// </summary>
     public Guid? TranslationGroupId { get; set; }
 
+    /// <summary>When true, the article appears in the home page featured carousel.</summary>
+    public bool IsFeatured { get; set; }
+
     public ICollection<ArticleTag> ArticleTags { get; set; } = new List<ArticleTag>();
     public ICollection<Comment> Comments { get; set; } = new List<Comment>();
     public ICollection<ArticleLike> Likes { get; set; } = new List<ArticleLike>();

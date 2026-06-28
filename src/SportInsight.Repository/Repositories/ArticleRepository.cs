@@ -116,7 +116,8 @@ public class ArticleRepository : Repository<Article>, IArticleRepository
                 a.PublishedAt,
                 a.CreatedAt,
                 a.UpdatedAt,
-                a.Language
+                a.Language,
+                a.IsFeatured
             ))
             .ToListAsync(cancellationToken);
 
@@ -166,7 +167,8 @@ public class ArticleRepository : Repository<Article>, IArticleRepository
                         && (!publishedSiblingsOnly || x.Status == ArticleStatus.Published)
                     )
                     .Select(x => new ArticleTranslationDto(x.Language, x.Slug, x.Title))
-                    .ToList()
+                    .ToList(),
+                a.IsFeatured
             ))
             .FirstOrDefaultAsync(cancellationToken);
     }

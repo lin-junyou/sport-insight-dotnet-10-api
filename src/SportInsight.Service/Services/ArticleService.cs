@@ -125,6 +125,7 @@ public class ArticleService : IArticleService
             Language = request.Language,
             PublishedAt = request.Status == ArticleStatus.Published ? DateTime.UtcNow : null,
             TranslationGroupId = translationGroupId,
+            IsFeatured = request.IsFeatured,
         };
 
         foreach (var tag in tags)
@@ -187,6 +188,7 @@ public class ArticleService : IArticleService
         if (request.Status == ArticleStatus.Published && article.PublishedAt is null)
             article.PublishedAt = DateTime.UtcNow;
         article.Status = request.Status;
+        article.IsFeatured = request.IsFeatured;
 
         var tags = await _tags.GetOrCreateByNamesAsync(
             request.Tags,

@@ -19,7 +19,8 @@ public record ArticleListItemDto(
     DateTime? PublishedAt,
     DateTime CreatedAt,
     DateTime UpdatedAt,
-    string Language
+    string Language,
+    bool IsFeatured
 );
 
 public record ArticleTranslationDto(string Language, string Slug, string Title);
@@ -48,7 +49,8 @@ public record ArticleDetailDto(
     DateTime UpdatedAt,
     string Language,
     Guid? TranslationGroupId,
-    IReadOnlyList<ArticleTranslationDto> Translations
+    IReadOnlyList<ArticleTranslationDto> Translations,
+    bool IsFeatured
 );
 
 public record TagDto(Guid Id, string Name, string Slug);
@@ -62,7 +64,8 @@ public record CreateArticleRequest(
     IReadOnlyList<string> Tags,
     ArticleStatus Status,
     string Language,
-    Guid? TranslationOfArticleId = null
+    Guid? TranslationOfArticleId = null,
+    bool IsFeatured = false
 );
 
 public record UpdateArticleRequest(
@@ -74,7 +77,8 @@ public record UpdateArticleRequest(
     IReadOnlyList<string> Tags,
     ArticleStatus Status,
     string Language,
-    Guid? TranslationOfArticleId = null
+    Guid? TranslationOfArticleId = null,
+    bool IsFeatured = false
 );
 
 public enum ArticleSort
